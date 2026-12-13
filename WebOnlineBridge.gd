@@ -7,7 +7,7 @@ signal online_player_input(player_id: int, input_data: Dictionary)
 
 var is_online_host: bool = false
 var current_room_code: String = ""
-# { player_id: { "name": "Ali", "dir": Vector2.ZERO, "fire": false, "quiz": "" } }
+# { player_id: { "name": "Ali", "dir": Vector2.ZERO, "fire": false, "quiz": "", "score": 0 } }
 var online_players: Dictionary = {}
 
 var _js_callback = null
@@ -51,7 +51,8 @@ func _on_web_message(args: Array) -> void:
 				"name": pname,
 				"dir": Vector2.ZERO,
 				"fire": false,
-				"quiz": ""
+				"quiz": "",
+				"score": 0
 			}
 			online_player_joined.emit(pid, pname)
 			_sync_lobby_ui()
@@ -60,6 +61,27 @@ func _on_web_message(args: Array) -> void:
 			var pid = int(data.playerId)
 			online_players.erase(pid)
 			online_player_left.emit(pid)
+			_sync_lobby_ui()
+			
+		"PLAYER_LIST":
+			# Liste senkronizasyonu (sayfa yenilenmesi veya gecikmeli girişler için)
+			var arr = data.players
+			var active_ids := []
+			for i in range(arr.length):
+				var item = arr[i]
+				var pid = int(item.id)
+				active_ids.append(pid)
+				if not online_players.has(pid):
+					online_players[pid] = {
+						"name": str(item.name),
+						"dir": Vector2.ZERO,
+						"fire": false,
+						"quiz": "",
+						"score": int(item.score) if "score" in item else 0
+					}
+			for existing_id in online_players.keys():
+				if not existing_id in active_ids:
+					online_players.erase(existing_id)
 			_sync_lobby_ui()
 			
 		"PLAYER_INPUT":
