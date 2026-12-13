@@ -18,7 +18,7 @@ const MIME = {
   '.ico': 'image/x-icon'
 };
 
-// Hem web sitesini hem WebSocket sunucusunu tek portta çalıştırır
+// Hem web portalını & Godot oyununu hem de WebSocket sunucusunu tek portta çalıştırır
 const server = http.createServer((req, res) => {
   let reqPath = req.url.split('?')[0];
   if (reqPath === '/') reqPath = '/index.html';
@@ -35,7 +35,7 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocket.Server({ server });
-const rooms = new Map(); // odaKodu -> { host: ws, clients: Map<id, {ws, name, score}>, mode: string, quiz: [] }
+const rooms = new Map(); // odaKodu -> { host: ws, clients: Map<id, {ws, name, score}>, mode: string }
 
 function makeCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -67,21 +67,20 @@ wss.on('connection', (ws) => {
     let data;
     try { data = JSON.parse(raw); } catch { return; }
 
-    // 1. Kurucu Oda Açar
+    // 1. Kurucu Online Oda Açar
     if (data.type === 'CREATE_ROOM') {
       const code = makeCode();
       rooms.set(code, {
         host: ws,
         clients: new Map(),
-        mode: data.mode || 'ARENA',
-        quiz: data.quiz || []
+        mode: data.mode || 'ARENA'
       });
       ws.roomCode = code;
       ws.isHost = true;
       ws.send(JSON.stringify({ type: 'ROOM_CREATED', code }));
     }
 
-    // 2. Öğrenci / Oyuncu Odaya Katılır
+    // 2. Öğrenci / Oyuncu 6 Haneli Kodla Odaya Katılır
     else if (data.type === 'JOIN_ROOM') {
       const code = (data.code || '').toUpperCase().trim();
       const room = rooms.get(code);
@@ -105,6 +104,14 @@ wss.on('connection', (ws) => {
         mode: room.mode
       }));
 
+      // Kurucuya yeni oyuncunun Godot lobisine girmesi için anında bildir
+      if (room.host && room.host.readyState === WebSocket.OPEN) {
+        room.host.send(JSON.stringify({
+          type: 'PLAYER_JOINED',
+          player: { id: ws.playerId, name: pName }
+        }));
+      }
+
       broadcastRoom(code, {
         type: 'PLAYER_LIST',
         players: Array.from(room.clients.entries()).map(([id, c]) => ({
@@ -113,7 +120,7 @@ wss.on('connection', (ws) => {
       });
     }
 
-    // 3. Kurucudan Tüm Odaya Oyun / Soru Yayını
+    // 3. Kurucudan Tüm Odaya Oyun / Soru Durumu Yayını
     else if (data.type === 'HOST_SYNC' && ws.isHost && ws.roomCode) {
       broadcastRoom(ws.roomCode, { type: 'STATE_UPDATE', payload: data.payload }, ws);
     }
@@ -140,6 +147,12 @@ wss.on('connection', (ws) => {
       rooms.delete(ws.roomCode);
     } else {
       room.clients.delete(ws.playerId);
+      if (room.host && room.host.readyState === WebSocket.OPEN) {
+        room.host.send(JSON.stringify({
+          type: 'PLAYER_LEFT',
+          playerId: ws.playerId
+        }));
+      }
       broadcastRoom(ws.roomCode, {
         type: 'PLAYER_LIST',
         players: Array.from(room.clients.entries()).map(([id, c]) => ({

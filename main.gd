@@ -2929,3 +2929,17 @@ func _draw():
 		draw_string(ThemeDB.fallback_font, ft["pos"], ft["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ft["color"])
 
 	draw_joysticks()
+
+# ==========================================================
+# WEB ONLINE ODA & LOBİ BAĞLANTISI (WebOnlineBridge)
+# ==========================================================
+func open_web_online_lobby(room_code: String) -> void:
+	if has_method("_open_lobby_screen"):
+		call("_open_lobby_screen")
+	print("Web Online Lobi Açıldı! Oda Kodu: ", room_code)
+
+func update_web_online_players(players_dict: Dictionary) -> void:
+	print("Lobideki Güncel Online Oyuncu Sayısı: ", players_dict.size())
+	for pid in players_dict.keys():
+		var pinfo = players_dict[pid]
+		print(" -> Oyuncu: ", pinfo["name"], " | ID: ", pid)
