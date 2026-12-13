@@ -174,6 +174,8 @@ var start_btn: Button
 var mode_btns = {}
 
 var _web_prev_fire: Dictionary = {}
+var _web_sync_cd: float = 0.0
+var _web_last_sent_dir: Vector2 = Vector2.ZERO
 
 func _ready():
 	my_name = "Oyuncu_" + str(randi_range(10, 99))
@@ -598,34 +600,62 @@ func setup_ui():
 	couch_count_btn = make_btn(menu_box, "OYUNCU SAYISI: 2 KİŞİ", Vector2(430, 475), Vector2(360, 75), 19, Color.WHITE)
 	couch_count_btn.pressed.connect(_on_cycle_couch_count)
 
+	# --- SAĞ PANEL: İNTERNETTEN ONLINE (6 HANELİ KOD) + YEREL AĞ (LAN) ---
 	make_card(menu_box, Vector2(835, 108), Vector2(410, 480), Color(0.06, 0.1, 0.16, 0.88), Color(0.2, 0.85, 1.0, 0.55))
-	add_lbl(menu_box, "ÇOK OYUNCULU (20+ SINIF / LAN)", Vector2(858, 126), 20, Color.AQUAMARINE)
-	add_lbl(menu_box, "32 kişiye kadar aynı anda bağlan (cihaz başı 1-2 kişi).", Vector2(858, 160), 14, Color.LIGHT_GRAY)
+	add_lbl(menu_box, "İNTERNETTEN ONLINE OYNA (6 HANELİ KOD)", Vector2(855, 122), 16, Color.GOLD)
 
-	var host_btn = make_btn(menu_box, "PARTİ KUR (KURUCU)", Vector2(858, 200), Vector2(364, 78), 20, Color.CYAN)
+	var web_host_btn = make_btn(menu_box, "🌐 ONLINE ODA KUR (6 HANELİ KOD)", Vector2(858, 152), Vector2(364, 54), 16, Color.GOLD)
+	web_host_btn.pressed.connect(func():
+		my_name = name_input.text.strip_edges() if name_input.text.strip_edges() != "" else my_name
+		status_lbl.text = "Online oda oluşturuluyor..."
+		WebOnlineBridge.create_online_room()
+	)
+
+	var web_code_input = LineEdit.new()
+	web_code_input.placeholder_text = "6 HANELİ ODA KODU"
+	web_code_input.max_length = 6
+	web_code_input.position = Vector2(858, 214)
+	web_code_input.size = Vector2(235, 46)
+	web_code_input.add_theme_font_size_override("font_size", 18)
+	menu_box.add_child(web_code_input)
+
+	var web_join_btn = make_btn(menu_box, "KATIL", Vector2(1103, 214), Vector2(119, 46), 17, Color.LIME_GREEN)
+	web_join_btn.pressed.connect(func():
+		my_name = name_input.text.strip_edges() if name_input.text.strip_edges() != "" else my_name
+		var c = web_code_input.text.strip_edges().to_upper()
+		if c.length() < 6:
+			status_lbl.text = "Lütfen 6 haneli oda kodunu girin!"
+			return
+		status_lbl.text = "Odaya bağlanılıyor: " + c + "..."
+		WebOnlineBridge.join_online_room(my_name, c, local_skins[0], local_colors[0])
+	)
+
+	add_lbl(menu_box, "YEREL AĞ (AYNI WI-FI / LAN)", Vector2(858, 274), 14, Color.AQUAMARINE)
+
+	var host_btn = make_btn(menu_box, "LAN PARTİ KUR", Vector2(858, 298), Vector2(178, 46), 15, Color.CYAN)
 	host_btn.pressed.connect(_on_host_pressed)
 
-	net_dual_btn = make_btn(menu_box, "BU CİHAZDA 2. OYUNCU: KAPALI", Vector2(858, 290), Vector2(364, 52), 16, Color.LIGHT_GRAY)
+	net_dual_btn = make_btn(menu_box, "2. OYUNCU: KAPALI", Vector2(1044, 298), Vector2(178, 46), 13, Color.LIGHT_GRAY)
 	net_dual_btn.pressed.connect(_on_toggle_net_dual)
 
-	lan_btn = make_btn(menu_box, "YEREL AĞDA PARTİ ARANIYOR...", Vector2(858, 355), Vector2(364, 65), 17, Color.SPRING_GREEN)
+	lan_btn = make_btn(menu_box, "YEREL AĞDA PARTİ ARANIYOR...", Vector2(858, 354), Vector2(364, 52), 15, Color.SPRING_GREEN)
 	lan_btn.disabled = true
 	lan_btn.pressed.connect(func(): connect_to_ip(found_host_ip))
 
 	ip_input = LineEdit.new()
 	ip_input.placeholder_text = "Kurucu IP (Örn: 192.168.1.35)"
-	ip_input.position = Vector2(858, 435)
-	ip_input.size = Vector2(235, 48)
-	ip_input.add_theme_font_size_override("font_size", 17)
+	ip_input.position = Vector2(858, 416)
+	ip_input.size = Vector2(235, 44)
+	ip_input.add_theme_font_size_override("font_size", 16)
 	menu_box.add_child(ip_input)
 
-	var online_btn = make_btn(menu_box, "KATIL", Vector2(1103, 435), Vector2(119, 48), 17, Color.CYAN)
+	var online_btn = make_btn(menu_box, "IP KATIL", Vector2(1103, 416), Vector2(119, 44), 15, Color.CYAN)
 	online_btn.pressed.connect(func(): connect_to_ip(ip_input.text.strip_edges()))
 
-	var local_test_btn = make_btn(menu_box, "AYNI PC 2. PENCERE TEST (127.0.0.1)", Vector2(858, 496), Vector2(364, 54), 15, Color.GRAY)
+	var local_test_btn = make_btn(menu_box, "AYNI PC 2. PENCERE TEST (127.0.0.1)", Vector2(858, 470), Vector2(364, 46), 14, Color.GRAY)
 	local_test_btn.pressed.connect(func(): connect_to_ip("127.0.0.1"))
 
-	status_lbl = add_lbl(menu_box, "Hazır! Karakterini seçip oyuna girebilirsin.", Vector2(410, 615), 19, Color.AQUAMARINE)
+	status_lbl = add_lbl(menu_box, "Hazır! Online oda kurabilir veya 6 haneli kodla katılabilirsin.", Vector2(410, 615), 18, Color.AQUAMARINE)
 
 	# --- 2. MAĞAZA ---
 	shop_box = Control.new()
@@ -1001,12 +1031,16 @@ func _on_in_game_lobby_pressed():
 	if is_host:
 		if session_type == "NET":
 			rpc("client_back_lobby")
+		elif session_type == "WEB_ONLINE":
+			WebOnlineBridge.send_host_sync({"kind": "BACK_LOBBY"})
 		back_lobby_local()
 	else:
 		back_lobby_local()
 
 func _on_back_to_menu():
 	play_sfx("BEEP")
+	if session_type == "WEB_ONLINE":
+		WebOnlineBridge.disconnect_ws()
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
@@ -1068,7 +1102,7 @@ func _on_couch_pressed():
 
 func _on_host_pressed():
 	if OS.has_feature("web"):
-		open_web_online_lobby(WebOnlineBridge.current_room_code if WebOnlineBridge.current_room_code != "" else "WEB")
+		status_lbl.text = "Tarayıcıda LAN yerine üstteki ONLINE ODA KUR butonunu kullanın!"
 		return
 	session_type = "NET"
 	my_name = name_input.text.strip_edges() if name_input.text.strip_edges() != "" else my_name
@@ -1194,6 +1228,12 @@ func send_customization_for_slot(slot: int):
 	var c_val = local_colors[slot - 1]
 	if session_type == "LOCAL_COUCH":
 		apply_customization(slot, c_val, s_val, my_upgrades["max_hp"], my_upgrades["speed"])
+	elif session_type == "WEB_ONLINE":
+		if is_host:
+			apply_customization(1, c_val, s_val, my_upgrades["max_hp"], my_upgrades["speed"])
+		else:
+			apply_customization(my_id, c_val, s_val, my_upgrades["max_hp"], my_upgrades["speed"])
+			WebOnlineBridge.send_client_input({"kind": "CUSTOM", "skin": s_val, "color": c_val})
 	elif session_type == "NET":
 		var target_id = get_net_player_id(slot)
 		if is_host:
@@ -1220,7 +1260,7 @@ func apply_customization(id: int, c_i: int, s_i: int, hp_up: int, spd_up: int):
 func _on_toggle_ready():
 	play_sfx("BEEP")
 	if is_host: players[my_id]["ready"] = not players[my_id]["ready"]
-	else: rpc_id(1, "rpc_toggle_ready")
+	elif session_type == "NET": rpc_id(1, "rpc_toggle_ready")
 
 @rpc("any_peer", "reliable")
 func rpc_toggle_ready():
@@ -1243,6 +1283,8 @@ func _on_start_match():
 	var chosen_map = randi() % 2
 	if session_type == "NET":
 		rpc("client_start_match", selected_mode, chosen_map)
+	elif session_type == "WEB_ONLINE":
+		WebOnlineBridge.send_host_sync({"kind": "START_MATCH", "mode": selected_mode, "map": chosen_map})
 	start_match_local(selected_mode, chosen_map)
 
 @rpc("authority", "reliable")
@@ -1472,6 +1514,17 @@ func _process(delta):
 					broadcast_timer = 0.4
 					send_lan_beacon()
 				rpc("sync_lobby", players, selected_mode, host_local_ips, max_lobby_players)
+			elif session_type == "WEB_ONLINE":
+				broadcast_timer -= delta
+				if broadcast_timer <= 0:
+					broadcast_timer = 0.35
+					WebOnlineBridge.send_host_sync({
+						"kind": "LOBBY",
+						"players": var_to_str(players),
+						"mode": selected_mode,
+						"code": WebOnlineBridge.current_room_code,
+						"cap": max_lobby_players
+					})
 			update_lobby_ui()
 		queue_redraw()
 		return
@@ -1531,8 +1584,12 @@ func _process(delta):
 		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_SPACE): try_action(1)
 
 		var niv = iv.limit_length(1.0)
-		if is_host: move_player(1, niv, delta)
-		elif niv.length() > 0.05: rpc_id(1, "rpc_move", my_id, niv, delta)
+		if session_type == "WEB_ONLINE" and not is_host:
+			_send_web_client_move_if_needed(niv)
+		elif is_host:
+			move_player(1, niv, delta)
+		elif niv.length() > 0.05:
+			rpc_id(1, "rpc_move", my_id, niv, delta)
 
 	if is_host:
 		if session_type == "SOLO":
@@ -1540,6 +1597,8 @@ func _process(delta):
 		update_server_logic(delta)
 		if session_type == "NET":
 			rpc("sync_game", state, active_map_idx, players, crystals, bullets, powerups, crates, barrels, tnts, nitros, enemies, lasers, mines, snowballs, foods, monster, monster_banner_timer, ball, flag_pos, flag_carrier, king_zone, king_contested, round_timer, bomb_timer, wave_num, winner_lbl.text)
+		elif session_type == "WEB_ONLINE":
+			_broadcast_web_game_state(delta)
 		update_hud()
 
 	queue_redraw()
@@ -1919,6 +1978,16 @@ func try_action(local_slot: int = 1):
 		else: rpc_id(1, "rpc_action", target_id)
 		return
 
+	if session_type == "WEB_ONLINE" and not is_host:
+		if shoot_cd > 0: return
+		shoot_cd = 0.22 if state == "TURBO" else 0.30
+		muzzle_flashes[my_id] = 0.08
+		WebOnlineBridge.send_client_input({"kind": "FIRE", "pressed": true})
+		get_tree().create_timer(0.12).timeout.connect(func():
+			WebOnlineBridge.send_client_input({"kind": "FIRE", "pressed": false})
+		)
+		return
+
 	if shoot_cd > 0: return
 	shoot_cd = 0.22 if state == "TURBO" else 0.30
 	muzzle_flashes[my_id] = 0.08
@@ -1972,6 +2041,12 @@ func server_action(id: int):
 func try_dash(p_idx: int = 1):
 	if dash_cd > 0: return
 	dash_cd = 0.5 if state == "TURBO" else 1.1
+	if session_type == "WEB_ONLINE" and not is_host:
+		WebOnlineBridge.send_client_input({"kind": "DASH", "pressed": true})
+		get_tree().create_timer(0.12).timeout.connect(func():
+			WebOnlineBridge.send_client_input({"kind": "DASH", "pressed": false})
+		)
+		return
 	if is_host: server_dash(p_idx)
 	else: rpc_id(1, "rpc_dash")
 
@@ -2029,6 +2104,7 @@ func update_server_logic(delta: float):
 		round_timer -= delta
 		if round_timer <= 0:
 			if session_type == "NET": rpc("client_back_lobby")
+			elif session_type == "WEB_ONLINE": WebOnlineBridge.send_host_sync({"kind": "BACK_LOBBY"})
 			back_lobby_local()
 		return
 
@@ -2936,60 +3012,61 @@ func _draw():
 	draw_joysticks()
 
 # ==============================================================================
-# GEMARENA 2.0 — GERÇEK LOBİ, 20 MOD VE KARAKTER ENTEGRASYONU
+# GEMARENA 2.0 — TAM ÇİFT YÖNLÜ WEB / APK / EXE ONLINE SENKRONİZASYON MODÜLÜ
 # ==============================================================================
+func on_web_error(err_msg: String) -> void:
+	status_lbl.text = err_msg
+
+func on_web_client_joined_ok(room_code: String, assigned_id: int) -> void:
+	session_type = "WEB_ONLINE"
+	is_host = false
+	my_id = assigned_id
+	players.clear()
+	register_player(assigned_id, my_name, false, local_skins[0], local_colors[0])
+	open_lobby()
+	host_ip_lbl.text = "ONLINE ODA: " + room_code
+
 func open_web_online_lobby(room_code: String) -> void:
 	session_type = "WEB_ONLINE"
 	is_host = true
 	my_id = 1
 	my_name = name_input.text.strip_edges() if name_input.text.strip_edges() != "" else my_name
-	
 	if state != "LOBBY":
 		players.clear()
 		register_player(1, my_name + " (Kurucu)", false, local_skins[0], local_colors[0])
 		open_lobby()
-	
 	host_ip_lbl.text = "ONLINE ODA KODU: " + room_code
 	update_web_online_players(WebOnlineBridge.online_players)
 
-func update_web_online_players(players_dict: Dictionary) -> void:
-	if session_type != "WEB_ONLINE":
-		session_type = "WEB_ONLINE"
-		is_host = true
-		my_id = 1
-		if state == "MENU":
-			players.clear()
-			register_player(1, my_name + " (Kurucu)", false, local_skins[0], local_colors[0])
-			open_lobby()
+func apply_web_player_custom(pid: int, s_idx: int, c_idx: int) -> void:
+	apply_customization(pid, c_idx, s_idx, 0, 0)
 
-	var color_cycle := 1
+func update_web_online_players(players_dict: Dictionary) -> void:
+	if not is_host:
+		return
 	for pid in players_dict.keys():
 		var pinfo = players_dict[pid]
 		if not players.has(pid):
-			var skin_choice = color_cycle % skins.size()
-			var col_choice = color_cycle % palette.size()
-			register_player(pid, str(pinfo["name"]), false, skin_choice, col_choice)
-			
+			register_player(pid, str(pinfo["name"]), false, int(pinfo.get("skin", 0)), int(pinfo.get("color", 0)))
 			if state != "MENU" and state != "LOBBY" and state != "SHOP":
 				players[pid]["pos"] = find_free_spot(22.0)
 				players[pid]["hp"] = 1 if state == "ONESHOT" else players[pid]["max_hp"]
 				players[pid]["alive"] = true
-		color_cycle += 1
-
 	for existing_id in players.keys():
 		if existing_id != 1 and not players_dict.has(existing_id):
 			players.erase(existing_id)
 			_web_prev_fire.erase(existing_id)
-
 	if state == "LOBBY":
 		update_lobby_ui()
 
-func _update_web_online_actors(delta: float) -> void:
-	if state in ["MENU", "LOBBY", "SHOP"]:
-		return
-	if WebOnlineBridge.online_players.is_empty():
-		return
+func _send_web_client_move_if_needed(dir: Vector2) -> void:
+	if dir.distance_to(_web_last_sent_dir) > 0.08 or (dir == Vector2.ZERO and _web_last_sent_dir != Vector2.ZERO):
+		_web_last_sent_dir = dir
+		WebOnlineBridge.send_client_input({"kind": "MOVE", "dx": dir.x, "dy": dir.y})
 
+func _update_web_online_actors(delta: float) -> void:
+	if not is_host or state in ["MENU", "LOBBY", "SHOP"]:
+		return
 	for pid in WebOnlineBridge.online_players.keys():
 		if not players.has(pid):
 			continue
@@ -2997,9 +3074,52 @@ func _update_web_online_actors(delta: float) -> void:
 		var dir: Vector2 = inp.get("dir", Vector2.ZERO)
 		if dir.length() > 0.05:
 			move_player(pid, dir.limit_length(1.0), delta)
-		
 		var is_firing: bool = inp.get("fire", false)
 		var was_firing: bool = _web_prev_fire.get(pid, false)
 		if is_firing and not was_firing:
 			server_action(pid)
 		_web_prev_fire[pid] = is_firing
+		if inp.get("dash", false):
+			inp["dash"] = false
+			server_dash(pid)
+
+func _broadcast_web_game_state(delta: float) -> void:
+	_web_sync_cd -= delta
+	if _web_sync_cd > 0.0:
+		return
+	_web_sync_cd = 0.05
+	var pack := {
+		"st": state, "map_v": active_map_idx,
+		"p_d": players, "c_d": crystals, "b_d": bullets, "pw_d": powerups,
+		"cr_d": crates, "br_d": barrels, "tn_d": tnts, "nt_d": nitros,
+		"en_d": enemies, "lz_d": lasers, "mn_d": mines, "sb_d": snowballs,
+		"fd_d": foods, "mon_d": monster, "mon_b": monster_banner_timer,
+		"bl_d": ball, "fl_p": flag_pos, "fl_c": flag_carrier,
+		"kz": king_zone, "kc": king_contested, "rt": round_timer,
+		"bt": bomb_timer, "wv": wave_num, "w_txt": winner_lbl.text
+	}
+	WebOnlineBridge.send_host_sync({"kind": "GAME_STATE", "blob": var_to_str(pack)})
+
+func on_web_state_update(payload: Dictionary) -> void:
+	if is_host:
+		return
+	var kind = str(payload.get("kind", ""))
+	if kind == "LOBBY":
+		players = str_to_var(str(payload.get("players", "{}")))
+		selected_mode = str(payload.get("mode", "ARENA"))
+		max_lobby_players = int(payload.get("cap", 24))
+		host_ip_lbl.text = "ONLINE ODA: " + str(payload.get("code", ""))
+		update_lobby_ui()
+	elif kind == "START_MATCH":
+		start_match_local(str(payload.get("mode", "ARENA")), int(payload.get("map", 0)))
+	elif kind == "BACK_LOBBY":
+		back_lobby_local()
+	elif kind == "GAME_STATE":
+		var d = str_to_var(str(payload.get("blob", "{}")))
+		if typeof(d) == TYPE_DICTIONARY and not d.is_empty():
+			sync_game(
+				d["st"], d["map_v"], d["p_d"], d["c_d"], d["b_d"], d["pw_d"],
+				d["cr_d"], d["br_d"], d["tn_d"], d["nt_d"], d["en_d"], d["lz_d"],
+				d["mn_d"], d["sb_d"], d["fd_d"], d["mon_d"], d["mon_b"], d["bl_d"],
+				d["fl_p"], d["fl_c"], d["kz"], d["kc"], d["rt"], d["bt"], d["wv"], d["w_txt"]
+			)
