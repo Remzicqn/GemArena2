@@ -173,6 +173,8 @@ var winner_lbl: Label
 var start_btn: Button
 var mode_btns = {}
 
+var _web_prev_fire: Dictionary = {}
+
 func _ready():
 	my_name = "Oyuncu_" + str(randi_range(10, 99))
 	load_progress()
@@ -771,7 +773,6 @@ func setup_ui():
 	sub_hud_lbl = add_lbl(hud_box, "", Vector2(260, 40), 16, Color.CYAN)
 	winner_lbl = add_lbl(hud_box, "", Vector2(240, 290), 36, Color.GOLD)
 
-	# Sağ Üst Köşe: Maç İçi Lobi ve Ana Menü Butonları
 	var in_game_lobby_btn = make_btn(hud_box, "<< LOBİ", Vector2(1065, 12), Vector2(92, 36), 14, Color.GOLD)
 	in_game_lobby_btn.pressed.connect(_on_in_game_lobby_pressed)
 
@@ -1066,6 +1067,9 @@ func _on_couch_pressed():
 	open_lobby()
 
 func _on_host_pressed():
+	if OS.has_feature("web"):
+		open_web_online_lobby(WebOnlineBridge.current_room_code if WebOnlineBridge.current_room_code != "" else "WEB")
+		return
 	session_type = "NET"
 	my_name = name_input.text.strip_edges() if name_input.text.strip_edges() != "" else my_name
 	peer = ENetMultiplayerPeer.new()
@@ -1432,7 +1436,6 @@ func send_lan_beacon():
 
 func _process(delta):
 	_update_web_online_actors(delta)
-	# ... mevcut diğer kodlarınız burada aynen kalacak ...
 	global_time += delta
 	shake_amount = max(0.0, shake_amount - delta * 28.0)
 	monster_banner_timer = max(0.0, monster_banner_timer - delta)
@@ -2933,172 +2936,70 @@ func _draw():
 	draw_joysticks()
 
 # ==============================================================================
-# GEMARENA 2.0 — WEB ONLINE LOBİ & CANLI ARENA ENTEGRASYON MODÜLÜ
+# GEMARENA 2.0 — GERÇEK LOBİ, 20 MOD VE KARAKTER ENTEGRASYONU
 # ==============================================================================
-var _web_lobby_overlay: PanelContainer = null
-var _web_lobby_list_label: RichTextLabel = null
-var _web_lobby_title_label: Label = null
-var _web_arena_layer: Node2D = null
-var _web_spawned_actors: Dictionary = {} # pid -> Node2D
-
-func _ensure_web_lobby_ui() -> void:
-	if _web_lobby_overlay != null:
-		return
-	
-	# Sahnede mevcut arayüzlerin üzerinde çalışan şık bir Web Online Lobi penceresi kurar
-	var canvas = CanvasLayer.new()
-	canvas.name = "WebOnlineOverlayLayer"
-	canvas.layer = 50
-	add_child(canvas)
-	
-	_web_lobby_overlay = PanelContainer.new()
-	_web_lobby_overlay.set_anchors_preset(Control.PRESET_CENTER)
-	_web_lobby_overlay.custom_minimum_size = Vector2(540, 360)
-	_web_lobby_overlay.position = Vector2(370, 180)
-	
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.09, 0.16, 0.96)
-	sb.border_color = Color(0.0, 0.9, 1.0, 1.0)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.set_content_margin_all(20)
-	_web_lobby_overlay.add_theme_stylebox_override("panel", sb)
-	canvas.add_child(_web_lobby_overlay)
-	
-	var vbox = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
-	_web_lobby_overlay.add_child(vbox)
-	
-	_web_lobby_title_label = Label.new()
-	_web_lobby_title_label.text = "ONLINE SINIF LOBİSİ — ODA KODU: ------"
-	_web_lobby_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_web_lobby_title_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.31))
-	_web_lobby_title_label.add_theme_font_size_override("font_size", 22)
-	vbox.add_child(_web_lobby_title_label)
-	
-	var sub = Label.new()
-	sub.text = "Telefonlardan 6 haneli kodu giren oyuncular aşağıda otomatik listelenir:"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", Color(0.65, 0.78, 0.9))
-	vbox.add_child(sub)
-	
-	_web_lobby_list_label = RichTextLabel.new()
-	_web_lobby_list_label.bbcode_enabled = true
-	_web_lobby_list_label.custom_minimum_size = Vector2(480, 170)
-	_web_lobby_list_label.text = "[center][color=#8fa8c8]Oyuncuların odaya bağlanması bekleniyor...[/color][/center]"
-	vbox.add_child(_web_lobby_list_label)
-	
-	var btn_row = HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 16)
-	vbox.add_child(btn_row)
-	
-	var start_btn = Button.new()
-	start_btn.text = "▶ ONLINE MAÇI BAŞLAT"
-	start_btn.custom_minimum_size = Vector2(220, 46)
-	start_btn.pressed.connect(_on_web_online_start_match)
-	btn_row.add_child(start_btn)
-	
-	var close_btn = Button.new()
-	close_btn.text = "Lobiyi Gizle"
-	close_btn.custom_minimum_size = Vector2(130, 46)
-	close_btn.pressed.connect(func(): _web_lobby_overlay.visible = false)
-	btn_row.add_child(close_btn)
-
 func open_web_online_lobby(room_code: String) -> void:
-	_ensure_web_lobby_ui()
-	_web_lobby_title_label.text = "ONLINE SINIF LOBİSİ — ODA KODU: " + room_code
-	_web_lobby_overlay.visible = true
+	session_type = "WEB_ONLINE"
+	is_host = true
+	my_id = 1
+	my_name = name_input.text.strip_edges() if name_input.text.strip_edges() != "" else my_name
+	
+	if state != "LOBBY":
+		players.clear()
+		register_player(1, my_name + " (Kurucu)", false, local_skins[0], local_colors[0])
+		open_lobby()
+	
+	host_ip_lbl.text = "ONLINE ODA KODU: " + room_code
 	update_web_online_players(WebOnlineBridge.online_players)
 
 func update_web_online_players(players_dict: Dictionary) -> void:
-	_ensure_web_lobby_ui()
-	if players_dict.is_empty():
-		_web_lobby_list_label.text = "[center][color=#8fa8c8]Henüz kimse bağlanmadı. Telefondan kodu girin.[/color][/center]"
-		return
-	
-	var lines := ["[b][color=#00e676]Lobideki Oyuncular (" + str(players_dict.size()) + " / 32):[/color][/b]\n"]
-	var idx := 1
+	if session_type != "WEB_ONLINE":
+		session_type = "WEB_ONLINE"
+		is_host = true
+		my_id = 1
+		if state == "MENU":
+			players.clear()
+			register_player(1, my_name + " (Kurucu)", false, local_skins[0], local_colors[0])
+			open_lobby()
+
+	var color_cycle := 1
 	for pid in players_dict.keys():
-		var p = players_dict[pid]
-		var ans_info = ("  [color=#ffd54f][Şık: " + p["quiz"] + "][/color]") if p["quiz"] != "" else ""
-		lines.append(str(idx) + ". [color=#00e5ff]" + str(p["name"]) + "[/color] (ID: " + str(pid) + ")" + ans_info)
-		idx += 1
-	_web_lobby_list_label.text = "\n".join(lines)
+		var pinfo = players_dict[pid]
+		if not players.has(pid):
+			var skin_choice = color_cycle % skins.size()
+			var col_choice = color_cycle % palette.size()
+			register_player(pid, str(pinfo["name"]), false, skin_choice, col_choice)
+			
+			if state != "MENU" and state != "LOBBY" and state != "SHOP":
+				players[pid]["pos"] = find_free_spot(22.0)
+				players[pid]["hp"] = 1 if state == "ONESHOT" else players[pid]["max_hp"]
+				players[pid]["alive"] = true
+		color_cycle += 1
 
-func _on_web_online_start_match() -> void:
-	if _web_lobby_overlay:
-		_web_lobby_overlay.visible = false
-	
-	# Eğer oyunun kendi tek oyunculu / çok oyunculu harita başlatıcısı varsa tetikle
-	if has_method("_start_game"):
-		call("_start_game")
-	elif has_method("start_match"):
-		call("start_match")
-	
-	_spawn_web_online_players()
+	for existing_id in players.keys():
+		if existing_id != 1 and not players_dict.has(existing_id):
+			players.erase(existing_id)
+			_web_prev_fire.erase(existing_id)
 
-func _spawn_web_online_players() -> void:
-	if _web_arena_layer and is_instance_valid(_web_arena_layer):
-		_web_arena_layer.queue_free()
-	_web_spawned_actors.clear()
-	
-	_web_arena_layer = Node2D.new()
-	_web_arena_layer.name = "WebOnlinePlayersLayer"
-	_web_arena_layer.z_index = 20
-	add_child(_web_arena_layer)
-	
-	var colors = [
-		Color(0.0, 0.9, 1.0), Color(1.0, 0.35, 0.35),
-		Color(0.0, 0.9, 0.45), Color(1.0, 0.84, 0.25),
-		Color(0.8, 0.4, 1.0), Color(1.0, 0.55, 0.15)
-	]
-	
-	var i := 0
-	for pid in WebOnlineBridge.online_players.keys():
-		var pdata = WebOnlineBridge.online_players[pid]
-		var actor = Node2D.new()
-		actor.name = "WebPlayer_" + str(pid)
-		actor.position = Vector2(280 + (i % 6) * 130, 240 + int(i / 6) * 120)
-		
-		# Karakter gövdesi
-		var body = Polygon2D.new()
-		body.polygon = PackedVector2Array([
-			Vector2(-20, -20), Vector2(20, -20),
-			Vector2(20, 20), Vector2(-20, 20)
-		])
-		body.color = colors[i % colors.size()]
-		actor.add_child(body)
-		
-		# Üstünde oyuncu adı etiketi
-		var name_lbl = Label.new()
-		name_lbl.text = str(pdata["name"])
-		name_lbl.position = Vector2(-45, -44)
-		name_lbl.custom_minimum_size = Vector2(90, 20)
-		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		actor.add_child(name_lbl)
-		
-		_web_arena_layer.add_child(actor)
-		_web_spawned_actors[pid] = actor
-		i += 1
+	if state == "LOBBY":
+		update_lobby_ui()
 
 func _update_web_online_actors(delta: float) -> void:
-	# Telefondan basılan yön ve ateş tuşlarını sahnedeki karakterlere uygular
-	if _web_spawned_actors.is_empty():
+	if state in ["MENU", "LOBBY", "SHOP"]:
 		return
-	for pid in _web_spawned_actors.keys():
-		if not WebOnlineBridge.online_players.has(pid):
-			continue
-		var actor: Node2D = _web_spawned_actors[pid]
-		if not is_instance_valid(actor):
+	if WebOnlineBridge.online_players.is_empty():
+		return
+
+	for pid in WebOnlineBridge.online_players.keys():
+		if not players.has(pid):
 			continue
 		var inp = WebOnlineBridge.online_players[pid]
-		var dir: Vector2 = inp["dir"]
-		actor.position += dir * 280.0 * delta
-		actor.position.x = clamp(actor.position.x, 40.0, 1240.0)
-		actor.position.y = clamp(actor.position.y, 40.0, 680.0)
+		var dir: Vector2 = inp.get("dir", Vector2.ZERO)
+		if dir.length() > 0.05:
+			move_player(pid, dir.limit_length(1.0), delta)
 		
-		if inp["fire"]:
-			actor.scale = Vector2(1.3, 1.3)
-		else:
-			actor.scale = actor.scale.lerp(Vector2.ONE, 12.0 * delta)
+		var is_firing: bool = inp.get("fire", false)
+		var was_firing: bool = _web_prev_fire.get(pid, false)
+		if is_firing and not was_firing:
+			server_action(pid)
+		_web_prev_fire[pid] = is_firing
