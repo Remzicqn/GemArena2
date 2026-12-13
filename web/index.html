@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GemArena 2.0 — Online Parti & Sınıf Platformu</title>
+  <style>
+    :root {
+      --bg: #070d17;
+      --card: #0e1829;
+      --border: #1e3554;
+      --cyan: #00e5ff;
+      --gold: #ffd54f;
+      --green: #00e676;
+      --red: #ff5252;
+      --text: #eaf4ff;
+      --muted: #8fa8c8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+    header {
+      background: rgba(10, 18, 32, 0.95);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.5rem; color: var(--cyan); letter-spacing: 1px; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+    }
+    .nav-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      background: #132238;
+      color: var(--text);
+      border: 1.5px solid var(--cyan);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.18s;
+      font-size: 0.92rem;
+    }
+    button:hover { background: #1c3354; transform: translateY(-1px); }
+    button.gold { border-color: var(--gold); color: var(--gold); }
+    button.green { border-color: var(--green); color: var(--green); }
+    button.red { border-color: var(--red); color: var(--red); }
+
+    main { flex: 1; max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .teacher-only { display: none !important; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .card h2 { font-size: 1.25rem; margin-bottom: 8px; color: var(--gold); }
+    .card p { color: var(--muted); font-size: 0.95rem; line-height: 1.5; margin-bottom: 14px; }
+
+    .game-frame-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #040810;
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .game-frame-wrap iframe { width: 100%; height: 100%; border: none; }
+
+    .join-box { display: flex; flex-direction: column; gap: 12px; }
+    input {
+      background: #08101e;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 13px 16px;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--cyan); }
+
+    .room-banner {
+      background: rgba(0, 230, 118, 0.1);
+      border: 1.5px solid var(--green);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .code-display { font-size: 1.5rem; font-weight: 800; letter-spacing: 4px; color: var(--gold); }
+
+    /* Mobil Canlı Test & Kumanda Paneli */
+    #mobile-controller { display: none; flex-direction: column; gap: 14px; margin-top: 12px; }
+    .quiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .quiz-btn { padding: 22px; font-size: 1.3rem; font-weight: 800; }
+
+    /* Gömülü PDF Rafı */
+    #pdf-shelf-drawer {
+      position: fixed; inset: 0; background: rgba(4, 8, 16, 0.94); z-index: 100;
+      display: none; flex-direction: column; padding: 14px;
+    }
+    #pdf-shelf-drawer.open { display: flex; }
+    .drawer-top {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); padding: 10px 18px; border-radius: 12px;
+      border: 1.5px solid var(--gold); margin-bottom: 10px; gap: 10px; flex-wrap: wrap;
+    }
+    .pdf-viewer-box {
+      flex: 1; background: #111; border-radius: 12px; border: 1.5px solid var(--border);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    #pdf-embed { width: 100%; height: 100%; border: none; }
+
+    /* Hakkında Modal */
+    #about-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; z-index: 120; padding: 16px;
+    }
+    #about-modal.open { display: flex; }
+    .modal-card {
+      background: var(--card); border: 2px solid var(--cyan); border-radius: 16px;
+      max-width: 460px; width: 100%; padding: 24px; text-align: center;
+    }
+    footer { text-align: center; padding: 14px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>GEMARENA 2.0</h1>
+      <span class="badge" id="device-role-badge">Bağlanıyor...</span>
+    </div>
+    <div class="nav-actions">
+      <button class="gold teacher-only" onclick="window.openGemArenaPdfShelf()">PDF Kitaplığım</button>
+      <button class="green" onclick="toggleFullscreenGame()">Tam Ekran Oyun</button>
+      <button onclick="document.getElementById('about-modal').classList.add('open')">Hakkında</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid-2">
+      <!-- Sol: Ana Oyun Sahnesi -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h2>Canlı Arena Sahnesi</h2>
+          <button class="gold teacher-only" onclick="createOnlineRoom()">+ Online Oda Kodu Oluştur</button>
+        </div>
+        <div id="host-room-banner" class="room-banner" style="display:none;">
+          <div>
+            <div style="font-size:0.82rem; color:var(--muted);">ONLINE ODA KODU (32 Kişilik)</div>
+            <div class="code-display" id="host-room-code">------</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.85rem; color:var(--cyan);" id="online-player-count">Bağlı Oyuncu: 0</div>
+          </div>
+        </div>
+        <div class="game-frame-wrap" id="game-container">
+          <iframe id="godot-frame" src="./oyun/index.html" allow="autoplay; fullscreen; gamepad"></iframe>
+        </div>
+      </div>
+
+      <!-- Sağ: Online Odaya / Teste Katıl -->
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="card">
+          <h2>Online Odaya veya Teste Katıl</h2>
+          <p>Kurucu ekranındaki 6 haneli oda kodunu girerek internet üzerinden bağlan.</p>
+          <div class="join-box" id="join-form">
+            <input type="text" id="player-name" placeholder="Adın veya Takma Adın" maxlength="18" />
+            <input type="text" id="room-code" placeholder="6 HANELİ ODA KODU" maxlength="6" style="text-transform:uppercase; letter-spacing:3px; font-weight:bold;" />
+            <button class="green" onclick="joinOnlineRoom()">Odaya Bağlan</button>
+            <div id="join-status" style="color:var(--cyan); font-size:0.9rem;"></div>
+          </div>
+
+          <!-- Bağlandıktan Sonra Açılan Mobil Test / Kumanda Alanı -->
+          <div id="mobile-controller">
+            <div style="color:var(--green); font-weight:bold;" id="connected-room-info">Odaya Bağlandı!</div>
+            <p style="margin-bottom:4px;">Canlı Test Şıkları / Hızlı Eylem:</p>
+            <div class="quiz-grid">
+              <button class="quiz-btn" style="border-color:#ff5252; color:#ff5252;" onclick="sendClientInput('A')">A</button>
+              <button class="quiz-btn" style="border-color:#00e5ff; color:#00e5ff;" onclick="sendClientInput('B')">B</button>
+              <button class="quiz-btn" style="border-color:#ffd54f; color:#ffd54f;" onclick="sendClientInput('C')">C</button>
+              <button class="quiz-btn" style="border-color:#00e676; color:#00e676;" onclick="sendClientInput('D')">D</button>
+            </div>
+            <button class="gold" style="padding:16px; font-size:1.1rem;" onclick="sendClientInput('FIRE')">ATEŞ ET / ATIL</button>
+          </div>
+        </div>
+
+        <div class="card teacher-only">
+          <h2>Eğitmen Hızlı Araçları</h2>
+          <p>Ders anlatırken PDF kitaplarını açabilir, oyuna geçtiğinde rafı gizleyip kaldığın sayfadan devam edebilirsin.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="gold" onclick="window.openGemArenaPdfShelf()">PDF Rafını Aç</button>
+            <button onclick="document.getElementById('pdf-file-input').click()">Bilgisayardan PDF Yükle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Gömülü Kalıcı PDF Rafı -->
+  <div id="pdf-shelf-drawer">
+    <div class="drawer-top">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <strong style="color:var(--gold); font-size:1.05rem;">Ders PDF Kitaplığı (Kalıcı Raf)</strong>
+        <input type="file" id="pdf-file-input" accept="application/pdf" style="display:none" onchange="loadLocalPdf(event)" />
+        <button class="gold" onclick="document.getElementById('pdf-file-input').click()">PDF Dosyası Seç</button>
+      </div>
+      <button class="green" onclick="window.hideGemArenaPdfShelf()">Oyuna Dön (PDF Arkada Açık Kalır)</button>
+    </div>
+    <div class="pdf-viewer-box">
+      <p id="pdf-empty-msg" style="color:var(--muted);">Yukarıdan bir PDF seçin. Oyun moduna geçseniz bile kaldığınız sayfa korunur.</p>
+      <embed id="pdf-embed" type="application/pdf" style="display:none;" />
+    </div>
+  </div>
+
+  <!-- Hakkında Modal -->
+  <div id="about-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-card">
+      <h2 style="color:var(--cyan); margin-bottom:10px;">GemArena 2.0</h2>
+      <p style="color:var(--gold); font-weight:600; margin-bottom:6px;">Geliştiriciler: Remzi İrfan BURAK & Gemini</p>
+      <p style="color:var(--green); font-size:0.9rem; margin-bottom:12px;">Özel Teşekkür: 7/D Sınıfı Test Ekibi</p>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:18px;">
+        Tüm cihazlarda kurulumsuz çalışan çok oyunculu parti ve sınıf içi etkinlik platformu.
+      </p>
+      <button onclick="document.getElementById('about-modal').classList.remove('open')">Kapat</button>
+    </div>
+  </div>
+
+  <footer>GemArena 2.0 • Remzi İrfan BURAK & Gemini • Tüm Cihazlarda Kurulumsuz Erişim</footer>
+
+  <script>
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 860;
+    document.getElementById('device-role-badge').textContent = isMobile ? 'Mobil Oyuncu Modu' : 'PC / Kurucu Sürümü';
+
+    window.openGemArenaPdfShelf = () => document.getElementById('pdf-shelf-drawer').classList.add('open');
+    window.hideGemArenaPdfShelf = () => document.getElementById('pdf-shelf-drawer').classList.remove('open');
+
+    function loadLocalPdf(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const embed = document.getElementById('pdf-embed');
+      embed.src = URL.createObjectURL(file);
+      embed.style.display = 'block';
+      document.getElementById('pdf-empty-msg').style.display = 'none';
+      window.openGemArenaPdfShelf();
+    }
+
+    function toggleFullscreenGame() {
+      const el = document.getElementById('game-container');
+      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+
+    // WebSocket Online Bağlantı
+    const wsProto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    let ws = null;
+
+    function connectWS(onOpenCallback) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        onOpenCallback();
+        return;
+      }
+      ws = new WebSocket(wsProto + location.host);
+      ws.onopen = onOpenCallback;
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'ROOM_CREATED') {
+          document.getElementById('host-room-banner').style.display = 'flex';
+          document.getElementById('host-room-code').textContent = msg.code;
+        } else if (msg.type === 'PLAYER_LIST') {
+          document.getElementById('online-player-count').textContent = 'Bağlı Oyuncu: ' + msg.players.length;
+        } else if (msg.type === 'JOINED_OK') {
+          document.getElementById('join-form').style.display = 'none';
+          document.getElementById('mobile-controller').style.display = 'flex';
+          document.getElementById('connected-room-info').textContent = 'Oda: ' + msg.code + ' (Bağlandı!)';
+        } else if (msg.type === 'ERROR') {
+          document.getElementById('join-status').textContent = msg.message;
+        }
+      };
+    }
+
+    function createOnlineRoom() {
+      connectWS(() => ws.send(JSON.stringify({ type: 'CREATE_ROOM' })));
+    }
+
+    function joinOnlineRoom() {
+      const name = document.getElementById('player-name').value.trim();
+      const code = document.getElementById('room-code').value.trim().toUpperCase();
+      if (!name || code.length < 6) {
+        document.getElementById('join-status').textContent = 'Lütfen adınızı ve 6 haneli oda kodunu girin.';
+        return;
+      }
+      connectWS(() => ws.send(JSON.stringify({ type: 'JOIN_ROOM', name, code })));
+    }
+
+    function sendClientInput(action) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'CLIENT_INPUT', input: action }));
+      }
+    }
+  </script>
+</body>
+</html>

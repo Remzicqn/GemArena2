@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://dse8ktu6cvvk0"]
+
+[ext_resource type="Script" uid="uid://b1uwhfjehywl4" path="res://main.gd" id="1_ig7tw"]
+[ext_resource type="Script" uid="uid://cr52mnf0ind61" path="res://GemArena2_Overlay.gd" id="2_0xm2m"]
+
+[node name="Main" type="Node2D" unique_id=101973191]
+script = ExtResource("1_ig7tw")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=2108874481]
+script = ExtResource("2_0xm2m")
