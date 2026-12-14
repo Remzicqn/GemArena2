@@ -8,10 +8,13 @@
     :root {
       --bg: #070d17;
       --card: #0e1829;
+      --card-2: #122036;
       --border: #1e3554;
       --cyan: #00e5ff;
       --gold: #ffd54f;
       --green: #00e676;
+      --red: #ff5252;
+      --purple: #b388ff;
       --text: #eaf4ff;
       --muted: #8fa8c8;
     }
@@ -46,12 +49,12 @@
       background: #132238;
       color: var(--text);
       border: 1.5px solid var(--cyan);
-      padding: 9px 16px;
+      padding: 9px 15px;
       border-radius: 10px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.18s;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
@@ -61,6 +64,8 @@
     button:hover, .btn-link:hover { background: #1c3354; transform: translateY(-1px); }
     button.gold, .btn-link.gold { border-color: var(--gold); color: var(--gold); }
     button.green, .btn-link.green { border-color: var(--green); color: var(--green); }
+    button.purple, .btn-link.purple { border-color: var(--purple); color: var(--purple); }
+    button.red, .btn-link.red { border-color: var(--red); color: var(--red); }
 
     /* Orta Alan: Oyun Ekranı + Altında Tam Ekran Tuşu */
     main {
@@ -139,23 +144,24 @@
     }
     #pdf-embed { width: 100%; height: 100%; border: none; }
 
-    /* Modallar (İndirme & Hakkında) */
+    /* Modallar (İndirme, Öneri & İletişim, Hakkında) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 120;
       padding: 16px;
+      overflow-y: auto;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
       background: var(--card);
       border: 2px solid var(--cyan);
       border-radius: 16px;
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
       padding: 26px;
       text-align: center;
@@ -171,8 +177,291 @@
       gap: 12px;
       margin: 6px 0;
     }
-    @media (max-width: 520px) {
-      .download-grid { grid-template-columns: 1fr; }
+    .contact-box {
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    .contact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(7, 13, 23, 0.7);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* ============================================================
+       ÖĞRETMEN TEST PORTALI (EVDE HAZIRLA & OKULDA AÇ)
+       ============================================================ */
+    #teacher-portal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 9, 18, 0.97);
+      z-index: 140;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 18px;
+    }
+    #teacher-portal.open { display: flex; }
+    .portal-shell {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .portal-header {
+      background: var(--card);
+      border: 2px solid var(--purple);
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .portal-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .portal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .p-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .p-card h3 { color: var(--gold); font-size: 1.15rem; }
+    .field-label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%;
+      background: #070d17;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+    .code-input-big {
+      font-size: 1.8rem !important;
+      letter-spacing: 8px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--gold) !important;
+      border-color: var(--gold) !important;
+      text-transform: uppercase;
+    }
+    .q-item-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .test-list-card {
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .code-badge {
+      background: rgba(255, 213, 79, 0.14);
+      border: 1.5px solid var(--gold);
+      color: var(--gold);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      font-size: 1rem;
+    }
+
+    /* ============================================================
+       AKILLI TAHTA TAM EKRAN UYGULAMA ARAYÜZÜ (WEB SİTESİ GİZLİ)
+       ============================================================ */
+    #smartboard-app {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #0d1b30 0%, #050a12 100%);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      user-select: none;
+    }
+    #smartboard-app.open { display: flex; }
+    .sb-topbar {
+      background: rgba(9, 16, 29, 0.98);
+      border-bottom: 2px solid #1e3554;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sb-app-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sb-pill {
+      background: rgba(0, 229, 255, 0.12);
+      border: 1.5px solid var(--cyan);
+      color: var(--cyan);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .sb-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sb-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 36px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      overflow-y: auto;
+    }
+    .sb-question-box {
+      background: rgba(14, 24, 41, 0.94);
+      border: 2px solid #28466e;
+      border-radius: 18px;
+      padding: 26px 32px;
+      font-size: 1.65rem;
+      line-height: 1.5;
+      font-weight: 600;
+      color: #ffffff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      position: relative;
+      z-index: 2;
+    }
+    .sb-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 20px;
+      position: relative;
+      z-index: 2;
+    }
+    .sb-opt-btn {
+      background: #101e33;
+      border: 2.5px solid #2a4a75;
+      border-radius: 16px;
+      padding: 20px 24px;
+      text-align: left;
+      justify-content: flex-start;
+      font-size: 1.35rem;
+      color: #f0f7ff;
+      gap: 16px;
+      min-height: 82px;
+    }
+    .sb-opt-btn:hover { background: #182c4a; border-color: var(--cyan); }
+    .sb-opt-letter {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(0, 229, 255, 0.16);
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .sb-opt-btn.correct {
+      background: rgba(0, 230, 118, 0.2) !important;
+      border-color: var(--green) !important;
+      color: #ffffff !important;
+    }
+    .sb-opt-btn.correct .sb-opt-letter {
+      background: var(--green);
+      color: #041008;
+      border-color: var(--green);
+    }
+    .sb-opt-btn.wrong {
+      background: rgba(255, 82, 82, 0.2) !important;
+      border-color: var(--red) !important;
+    }
+    .sb-opt-btn.wrong .sb-opt-letter {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+    }
+    .sb-explain {
+      margin-top: 14px;
+      background: rgba(255, 213, 79, 0.12);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--gold);
+      font-size: 1.1rem;
+      display: none;
+      position: relative;
+      z-index: 2;
+    }
+    .sb-bottombar {
+      background: rgba(9, 16, 29, 0.98);
+      border-top: 2px solid #1e3554;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 3;
+    }
+    #sb-draw-canvas {
+      position: fixed;
+      inset: 64px 0 72px 0;
+      width: 100%;
+      height: calc(100vh - 136px);
+      z-index: 5;
+      pointer-events: none;
+    }
+    #sb-draw-canvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+    @media (max-width: 780px) {
+      .portal-grid, .sb-options-grid, .download-grid { grid-template-columns: 1fr; }
+      .sb-question-box { font-size: 1.25rem; padding: 18px; }
+      .sb-opt-btn { font-size: 1.1rem; padding: 14px; }
     }
 
     footer {
@@ -186,14 +475,16 @@
 </head>
 <body>
 
-  <!-- En Üst Menü: PDF & Öğrenme, İndirme, Hakkında -->
+  <!-- En Üst Menü -->
   <header>
     <div class="brand">
       <h1>GEMARENA 2.0</h1>
     </div>
     <nav class="nav-actions">
+      <button class="purple" onclick="openTeacherPortal()">🎓 Öğretmen Test Sistemi</button>
       <button class="gold" onclick="openModal('pdf-drawer')">📚 PDF & Öğrenme</button>
       <button class="green" onclick="openModal('download-modal')">⬇️ İndir (.APK / .EXE)</button>
+      <button class="gold" onclick="openModal('feedback-modal')">💬 Öneri & İletişim</button>
       <button onclick="openModal('about-modal')">ℹ️ Hakkında</button>
     </nav>
   </header>
@@ -242,22 +533,283 @@
     </div>
   </div>
 
-  <!-- 3. Hakkında Bölümü -->
+  <!-- 3. Öneri & İletişim Bölümü -->
+  <div id="feedback-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('feedback-modal')">
+    <div class="modal-card">
+      <h2>💬 Öneri & İletişim</h2>
+      <p>Yeni oyun modu fikirlerini, bulduğun hataları veya öğretmen test taleplerini doğrudan bize iletebilirsin.</p>
+
+      <div class="contact-box">
+        <div>
+          <div class="field-label" style="margin-bottom:6px;">📝 3 Soruluk Hızlı Öneri Formu</div>
+          <a id="suggestion-form-link" class="btn-link gold" href="https://forms.gle/SFa81KfaDq7KBQ8g8" target="_blank" rel="noopener" style="width:100%;">
+            Öneri Formunu Aç (3 Kısa Soru) ↗
+          </a>
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom:6px;">📧 Resmi İletişim E-Postası</div>
+          <div class="contact-row">
+            <code id="contact-email-text" style="color:var(--cyan); font-size:0.95rem;">destekgemarena@gmail.com</code>
+            <div style="display:flex; gap:6px;">
+              <button class="green" style="padding:6px 10px; font-size:0.82rem;" onclick="copyContactEmail()">Kopyala</button>
+              <a id="contact-mailto-link" class="btn-link" style="padding:6px 10px; font-size:0.82rem;" href="mailto:destekgemarena@gmail.com?subject=GemArena%202.0%20Öneri%20ve%20İletişim">Mail Gönder</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p id="feedback-copy-status" style="color:var(--green); font-size:0.85rem; min-height:18px;"></p>
+      <button onclick="closeModal('feedback-modal')">Kapat</button>
+    </div>
+  </div>
+
+  <!-- 4. Hakkında Bölümü -->
   <div id="about-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('about-modal')">
     <div class="modal-card">
       <h2>ℹ️ GemArena 2.0 Hakkında</h2>
       <p style="color:var(--gold); font-weight:600;">Geliştiriciler: Remzi İrfan BURAK & Gemini</p>
       <p style="color:var(--green); font-size:0.9rem;">Özel Teşekkür: 7/D Sınıfı Test Ekibi</p>
       <p>
-        20 farklı oyun modu, 40 harita, 6 haneli online oda sistemi ve sınıf içi PDF öğrenme araçlarıyla tüm cihazlarda çalışan çok oyunculu parti platformu.
+        20 farklı oyun modu, 40 harita, 6 haneli online oda sistemi, Öğretmen Akıllı Tahta Test Stüdyosu ve sınıf içi PDF öğrenme araçlarıyla tüm cihazlarda çalışan çok oyunculu parti platformu.
       </p>
       <button onclick="closeModal('about-modal')">Kapat</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       5. ÖĞRETMEN TEST SİSTEMİ PORTALI
+       ============================================================ -->
+  <div id="teacher-portal">
+    <div class="portal-shell">
+      <div class="portal-header">
+        <div>
+          <h2 style="color:var(--purple); font-size:1.35rem;">🎓 GemArena Öğretmen Test & Akıllı Tahta Sistemi</h2>
+          <p style="color:var(--muted); font-size:0.88rem;">Evde testini hazırla, okulda akıllı tahtada hesapla veya 6 haneli kodla tam ekran uygulama olarak aç.</p>
+        </div>
+        <div class="portal-tabs">
+          <button class="gold" onclick="switchPortalTab('board')">🖥️ Okul / Akıllı Tahta Girişi</button>
+          <button class="purple" onclick="switchPortalTab('studio')">✍️ Öğretmen Hesabı & Test Hazırla</button>
+          <button class="red" onclick="closeTeacherPortal()">✕ Oyuna Dön</button>
+        </div>
+      </div>
+
+      <!-- SEKME 1: OKULDA AKILLI TAHTADA TEST AÇMA -->
+      <div id="portal-tab-board" class="portal-grid">
+        <div class="p-card">
+          <h3>🔢 6 Haneli Test Kodu ile Başlat</h3>
+          <p style="color:var(--muted); font-size:0.9rem;">Evde hazırladığın testin 6 haneli kodunu gir; web sitesi arayüzü tamamen gizlenir ve tam ekran sınav uygulaması açılır.</p>
+          <input type="text" id="board-code-input" class="code-input-big" maxlength="6" placeholder="100200" />
+          <button class="green" style="padding:14px; font-size:1.05rem;" onclick="launchTestByCode()">
+            🚀 Tam Ekran Uygulama Modunda Başlat
+          </button>
+          <p id="board-code-msg" style="color:var(--gold); font-size:0.88rem; min-height:20px;">
+            💡 Deneme için hazır örnek test kodu: <strong>100200</strong>
+          </p>
+        </div>
+
+        <div class="p-card">
+          <h3>📂 Evden Gelen Test Paketini Yükle (.gemtest)</h3>
+          <p style="color:var(--muted); font-size:0.9rem;">
+            Farklı bilgisayarda veya evde hazırladığın testi <strong>.gemtest</strong> olarak indirdiysen, okul tahtasında buradan seçerek 6 haneli koduyla birlikte anında açabilirsin.
+          </p>
+          <input type="file" id="gemtest-file-input" accept=".gemtest,.json" style="display:none" onchange="importGemTestFile(event)" />
+          <button class="gold" style="padding:14px; font-size:1rem;" onclick="document.getElementById('gemtest-file-input').click()">
+            📥 .gemtest Dosyası Seç ve Başlat
+          </button>
+          <div style="background:var(--card-2); border-radius:10px; padding:12px; border:1px solid var(--border); font-size:0.85rem; color:var(--muted);">
+            <strong style="color:var(--cyan);">Akıllı Tahta Özellikleri:</strong><br/>
+            • Tarayıcı çubuklarını gizleyen tam ekran uygulama görünümü<br/>
+            • Arka sıralar için tek dokunuşla yazı büyütme (A+ / A-)<br/>
+            • Soru üzerinde çözüm yapmayı sağlayan Tahta Kalemi
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME 2: ÖĞRETMEN HESABI & TEST HAZIRLAMA STÜDYOSU -->
+      <div id="portal-tab-studio" style="display:none; flex-direction:column; gap:16px;">
+        <!-- Giriş / Kayıt Kutusu -->
+        <div id="teacher-auth-box" class="portal-grid">
+          <div class="p-card">
+            <h3>🔑 Öğretmen Girişi</h3>
+            <label class="field-label">Kullanıcı Adı</label>
+            <input type="text" id="login-user" placeholder="Örn: irfan_hoca" />
+            <label class="field-label">Şifre</label>
+            <input type="password" id="login-pass" placeholder="••••••" />
+            <button class="green" onclick="teacherLogin()">Giriş Yap</button>
+            <p id="auth-msg" style="color:var(--gold); font-size:0.88rem;"></p>
+          </div>
+
+          <div class="p-card">
+            <h3>🆕 Yeni Öğretmen Hesabı Oluştur</h3>
+            <label class="field-label">Ad Soyad & Branş</label>
+            <input type="text" id="reg-fullname" placeholder="Örn: Ahmet Yılmaz - Matematik" />
+            <label class="field-label">Kullanıcı Adı</label>
+            <input type="text" id="reg-user" placeholder="Örn: ahmet_mat" />
+            <label class="field-label">Şifre</label>
+            <input type="password" id="reg-pass" placeholder="En az 4 karakter" />
+            <button class="purple" onclick="teacherRegister()">Hesap Oluştur ve Giriş Yap</button>
+          </div>
+        </div>
+
+        <!-- Giriş Yapılmış Öğretmen Stüdyosu -->
+        <div id="teacher-workspace" style="display:none; flex-direction:column; gap:16px;">
+          <div class="p-card" style="flex-direction:row; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+            <div>
+              <strong id="teacher-welcome-lbl" style="color:var(--green); font-size:1.1rem;">Hoş geldiniz!</strong>
+              <span style="color:var(--muted); font-size:0.88rem; display:block;">Hazırladığınız testlere otomatik 6 haneli akıllı tahta kodu atanır.</span>
+            </div>
+            <button class="red" onclick="teacherLogout()">Çıkış Yap</button>
+          </div>
+
+          <div class="portal-grid">
+            <!-- Sol: Yeni Test Oluşturucu -->
+            <div class="p-card">
+              <h3>➕ Yeni Test Oluştur</h3>
+              <label class="field-label">Test Başlığı</label>
+              <input type="text" id="new-test-title" placeholder="Örn: 7/D Fen Bilimleri - Hücre ve Bölünmeler" />
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                  <label class="field-label">Ders</label>
+                  <select id="new-test-subject">
+                    <option value="Matematik">Matematik</option>
+                    <option value="Fen Bilimleri">Fen Bilimleri</option>
+                    <option value="Türkçe">Türkçe</option>
+                    <option value="Sosyal Bilgiler">Sosyal Bilgiler</option>
+                    <option value="İngilizce">İngilizce</option>
+                    <option value="Genel Kültür / Karma">Genel Kültür / Karma</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Soru Süresi</label>
+                  <select id="new-test-time">
+                    <option value="0">Süresiz</option>
+                    <option value="30">30 Saniye</option>
+                    <option value="45">45 Saniye</option>
+                    <option value="60" selected>60 Saniye</option>
+                    <option value="90">90 Saniye</option>
+                  </select>
+                </div>
+              </div>
+
+              <hr style="border-color:var(--border); margin:4px 0;" />
+              <label class="field-label">Soru Metni</label>
+              <textarea id="q-text" rows="2" placeholder="Soruyu buraya yazın..."></textarea>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <input type="text" id="q-opt-0" placeholder="A Şıkkı" />
+                <input type="text" id="q-opt-1" placeholder="B Şıkkı" />
+                <input type="text" id="q-opt-2" placeholder="C Şıkkı" />
+                <input type="text" id="q-opt-3" placeholder="D Şıkkı" />
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px;">
+                <div>
+                  <label class="field-label">Doğru Cevap</label>
+                  <select id="q-correct">
+                    <option value="0">A Şıkkı</option>
+                    <option value="1">B Şıkkı</option>
+                    <option value="2">C Şıkkı</option>
+                    <option value="3">D Şıkkı</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Çözüm / Açıklama (İsteğe Bağlı)</label>
+                  <input type="text" id="q-explain" placeholder="Tahtada cevap sonrası gösterilecek ipucu" />
+                </div>
+              </div>
+
+              <button class="gold" onclick="addDraftQuestion()">+ Soruyu Teste Ekle</button>
+
+              <div id="draft-questions-list" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;"></div>
+
+              <button class="green" style="padding:12px; font-size:1rem;" onclick="saveTeacherTest()">
+                💾 Testi Kaydet & 6 Haneli Kod Üret
+              </button>
+            </div>
+
+            <!-- Sağ: Öğretmenin Kayıtlı Testleri -->
+            <div class="p-card">
+              <h3>📚 Kayıtlı Testlerim</h3>
+              <p style="color:var(--muted); font-size:0.86rem;">
+                Okulda akıllı tahtada aynı bilgisayardan açıyorsanız doğrudan <strong>Tahtada Aç</strong>'a basın; farklı bilgisayara götürmek için <strong>.gemtest İndir</strong>'i kullanın.
+              </p>
+              <div id="teacher-tests-list" style="display:flex; flex-direction:column; gap:10px; max-height:540px; overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       6. AKILLI TAHTA TAM EKRAN UYGULAMA ARAYÜZÜ (WEB SİTESİ GİZLİ)
+       ============================================================ -->
+  <div id="smartboard-app">
+    <div class="sb-topbar">
+      <div class="sb-app-badge">
+        <span class="sb-pill" id="sb-subject-pill">Sınav Stüdyosu</span>
+        <strong id="sb-title-lbl" style="font-size:1.15rem; color:#ffffff;">Test Başlığı</strong>
+      </div>
+
+      <div class="sb-tools">
+        <span class="sb-pill" id="sb-progress-pill" style="border-color:var(--gold); color:var(--gold);">Soru 1 / 5</span>
+        <span class="sb-pill" id="sb-timer-pill" style="border-color:var(--green); color:var(--green);">Süresiz</span>
+        <button onclick="changeBoardFont(-0.15)" title="Yazıyı Küçült">A-</button>
+        <button onclick="changeBoardFont(0.15)" title="Yazıyı Büyüt">A+</button>
+        <button id="sb-pen-btn" class="gold" onclick="toggleBoardPen()">✏️ Tahta Kalemi: Kapalı</button>
+        <button onclick="clearBoardCanvas()">🧹 Çizimi Temizle</button>
+        <button class="red" onclick="exitSmartboardApp()">✕ Uygulamadan Çık</button>
+      </div>
+    </div>
+
+    <canvas id="sb-draw-canvas"></canvas>
+
+    <div class="sb-stage" id="sb-stage-area">
+      <div>
+        <div class="sb-question-box" id="sb-question-text">Soru yükleniyor...</div>
+        <div class="sb-options-grid" id="sb-options-grid"></div>
+        <div class="sb-explain" id="sb-explain-box"></div>
+      </div>
+    </div>
+
+    <div class="sb-bottombar">
+      <button onclick="prevBoardQuestion()">◀ Önceki Soru</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="gold" onclick="revealBoardAnswer()">👁️ Doğru Cevabı Göster</button>
+        <button class="purple" onclick="finishSmartboardTest()">📊 Testi Bitir & Karne</button>
+      </div>
+      <button class="green" id="sb-next-btn" onclick="nextBoardQuestion()">Sonraki Soru ▶</button>
     </div>
   </div>
 
   <footer>GemArena 2.0 • Remzi İrfan BURAK & Gemini</footer>
 
   <script>
+    const PLATFORM_CONFIG = {
+      contactEmail: "destekgemarena@gmail.com",
+      suggestionFormUrl: "https://forms.gle/SFa81KfaDq7KBQ8g8",
+      apiBaseUrl: ""
+    };
+
+    (function initContactLinks() {
+      const emailEl = document.getElementById("contact-email-text");
+      const mailtoEl = document.getElementById("contact-mailto-link");
+      const formEl = document.getElementById("suggestion-form-link");
+      if (emailEl) emailEl.textContent = PLATFORM_CONFIG.contactEmail;
+      if (mailtoEl) mailtoEl.href = "mailto:" + PLATFORM_CONFIG.contactEmail + "?subject=GemArena%202.0%20Öneri%20ve%20İletişim";
+      if (formEl) formEl.href = PLATFORM_CONFIG.suggestionFormUrl;
+    })();
+
+    function copyContactEmail() {
+      navigator.clipboard.writeText(PLATFORM_CONFIG.contactEmail).then(() => {
+        document.getElementById("feedback-copy-status").textContent = "✓ E-posta adresi panoya kopyalandı!";
+      }).catch(() => {
+        document.getElementById("feedback-copy-status").textContent = PLATFORM_CONFIG.contactEmail;
+      });
+    }
+
     function openModal(id) {
       document.getElementById(id).classList.add('open');
     }
@@ -282,6 +834,558 @@
       } else {
         document.exitFullscreen().catch(() => {});
       }
+    }
+
+    // =========================================================================
+    // ÖĞRETMEN TEST SİSTEMİ & AKILLI TAHTA UYGULAMASI
+    // =========================================================================
+    const LS_TEACHERS = "gemarena_teachers_v1";
+    const LS_TESTS = "gemarena_tests_v1";
+    const LS_SESSION = "gemarena_teacher_session_v1";
+
+    const DEMO_TESTS = {
+      "100200": {
+        code: "100200",
+        title: "7/D Sınıfı Örnek Akıllı Tahta Karma Testi",
+        subject: "Genel Kültür & Mantık",
+        timePerQuestion: 45,
+        author: "GemArena Eğitim Stüdyosu",
+        questions: [
+          {
+            text: "1) Bir sayının 3 katının 5 fazlası 26 ediyorsa bu sayı kaçtır?",
+            options: ["5", "7", "8", "9"],
+            correct: 1,
+            explain: "3x + 5 = 26 ise 3x = 21 ve x = 7 bulunur."
+          },
+          {
+            text: "2) Güneş sistemindeki en büyük gezegen aşağıdakilerden hangisidir?",
+            options: ["Satürn", "Mars", "Jüpiter", "Neptün"],
+            correct: 2,
+            explain: "Jüpiter, Güneş sistemindeki diğer tüm gezegenlerin toplam kütlesinden daha büyüktür."
+          },
+          {
+            text: "3) Aşağıdaki cümlelerin hangisinde 'sebep-sonuç' ilişkisi vardır?",
+            options: [
+              "Ders çalışmak için kütüphaneye gitti.",
+              "Yağmur şiddetli yağdığından maç ertelendi.",
+              "Kitap okursan kelime dağarcığın gelişir.",
+              "Yarın sabah erkenden yola çıkacağız."
+            ],
+            correct: 1,
+            explain: "Maçın ertelenmesinin sebebi yağmurun şiddetli yağmasıdır."
+          }
+        ]
+      }
+    };
+
+    let currentTeacher = null;
+    let draftQuestions = [];
+    let activeTest = null;
+    let currentQIdx = 0;
+    let userAnswers = [];
+    let boardFontScale = 1.0;
+    let boardTimerInterval = null;
+    let boardRemainingSec = 0;
+    let penEnabled = false;
+    let isDrawing = false;
+
+    function getStoredTeachers() {
+      try { return JSON.parse(localStorage.getItem(LS_TEACHERS) || "{}"); } catch { return {}; }
+    }
+    function setStoredTeachers(obj) {
+      localStorage.setItem(LS_TEACHERS, JSON.stringify(obj));
+    }
+    function getStoredTests() {
+      try {
+        const local = JSON.parse(localStorage.getItem(LS_TESTS) || "{}");
+        return Object.assign({}, DEMO_TESTS, local);
+      } catch {
+        return Object.assign({}, DEMO_TESTS);
+      }
+    }
+    function saveTestToStore(testObj) {
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem(LS_TESTS) || "{}"); } catch {}
+      local[testObj.code] = testObj;
+      localStorage.setItem(LS_TESTS, JSON.stringify(local));
+
+      if (PLATFORM_CONFIG.apiBaseUrl) {
+        fetch(PLATFORM_CONFIG.apiBaseUrl + "/api/tests", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(testObj)
+        }).catch(() => {});
+      }
+    }
+
+    function openTeacherPortal() {
+      document.getElementById("teacher-portal").classList.add("open");
+      const savedUser = localStorage.getItem(LS_SESSION);
+      const teachers = getStoredTeachers();
+      if (savedUser && teachers[savedUser]) {
+        currentTeacher = teachers[savedUser];
+      }
+      renderTeacherWorkspace();
+    }
+
+    function closeTeacherPortal() {
+      document.getElementById("teacher-portal").classList.remove("open");
+    }
+
+    function switchPortalTab(tabName) {
+      document.getElementById("portal-tab-board").style.display = tabName === "board" ? "grid" : "none";
+      document.getElementById("portal-tab-studio").style.display = tabName === "studio" ? "flex" : "none";
+    }
+
+    function teacherRegister() {
+      const fullName = document.getElementById("reg-fullname").value.trim();
+      const user = document.getElementById("reg-user").value.trim().toLowerCase();
+      const pass = document.getElementById("reg-pass").value.trim();
+      const msg = document.getElementById("auth-msg");
+
+      if (!fullName || user.length < 3 || pass.length < 4) {
+        msg.textContent = "Lütfen ad soyad, en az 3 harfli kullanıcı adı ve 4 haneli şifre girin.";
+        return;
+      }
+      const teachers = getStoredTeachers();
+      if (teachers[user]) {
+        msg.textContent = "Bu kullanıcı adı zaten kayıtlı. Sol taraftan giriş yapabilirsiniz.";
+        return;
+      }
+      teachers[user] = { user, fullName, pass };
+      setStoredTeachers(teachers);
+      currentTeacher = teachers[user];
+      localStorage.setItem(LS_SESSION, user);
+      msg.textContent = "";
+      renderTeacherWorkspace();
+    }
+
+    function teacherLogin() {
+      const user = document.getElementById("login-user").value.trim().toLowerCase();
+      const pass = document.getElementById("login-pass").value.trim();
+      const msg = document.getElementById("auth-msg");
+      const teachers = getStoredTeachers();
+
+      if (!teachers[user] || teachers[user].pass !== pass) {
+        msg.textContent = "Kullanıcı adı veya şifre hatalı!";
+        return;
+      }
+      currentTeacher = teachers[user];
+      localStorage.setItem(LS_SESSION, user);
+      msg.textContent = "";
+      renderTeacherWorkspace();
+    }
+
+    function teacherLogout() {
+      currentTeacher = null;
+      localStorage.removeItem(LS_SESSION);
+      renderTeacherWorkspace();
+    }
+
+    function renderTeacherWorkspace() {
+      const authBox = document.getElementById("teacher-auth-box");
+      const workBox = document.getElementById("teacher-workspace");
+      if (!currentTeacher) {
+        authBox.style.display = "grid";
+        workBox.style.display = "none";
+        return;
+      }
+      authBox.style.display = "none";
+      workBox.style.display = "flex";
+      document.getElementById("teacher-welcome-lbl").textContent = "👩‍🏫 Hoş geldiniz, " + currentTeacher.fullName;
+      renderDraftQuestions();
+      renderTeacherTestsList();
+    }
+
+    function addDraftQuestion() {
+      const text = document.getElementById("q-text").value.trim();
+      const opts = [
+        document.getElementById("q-opt-0").value.trim(),
+        document.getElementById("q-opt-1").value.trim(),
+        document.getElementById("q-opt-2").value.trim(),
+        document.getElementById("q-opt-3").value.trim()
+      ];
+      const correct = parseInt(document.getElementById("q-correct").value, 10);
+      const explain = document.getElementById("q-explain").value.trim();
+
+      if (!text || opts.some(o => !o)) {
+        alert("Lütfen soru metnini ve A, B, C, D şıklarının tamamını doldurun.");
+        return;
+      }
+      draftQuestions.push({ text, options: opts, correct, explain });
+      document.getElementById("q-text").value = "";
+      document.getElementById("q-opt-0").value = "";
+      document.getElementById("q-opt-1").value = "";
+      document.getElementById("q-opt-2").value = "";
+      document.getElementById("q-opt-3").value = "";
+      document.getElementById("q-explain").value = "";
+      renderDraftQuestions();
+    }
+
+    function removeDraftQuestion(idx) {
+      draftQuestions.splice(idx, 1);
+      renderDraftQuestions();
+    }
+
+    function renderDraftQuestions() {
+      const list = document.getElementById("draft-questions-list");
+      if (!draftQuestions.length) {
+        list.innerHTML = '<p style="color:var(--muted); font-size:0.85rem;">Henüz soru eklenmedi. Yukarıdan soru ekleyip teste dahil edin.</p>';
+        return;
+      }
+      const letters = ["A", "B", "C", "D"];
+      list.innerHTML = draftQuestions.map((q, i) => `
+        <div class="q-item-card">
+          <div style="font-size:0.88rem;">
+            <strong>${i + 1}. ${escapeHtml(q.text)}</strong><br/>
+            <span style="color:var(--green);">Doğru: ${letters[q.correct]}) ${escapeHtml(q.options[q.correct])}</span>
+          </div>
+          <button class="red" style="padding:4px 8px; font-size:0.8rem;" onclick="removeDraftQuestion(${i})">Sil</button>
+        </div>
+      `).join("");
+    }
+
+    function generateSixDigitCode(existingMap) {
+      let code = "";
+      do {
+        code = String(Math.floor(100000 + Math.random() * 900000));
+      } while (existingMap[code]);
+      return code;
+    }
+
+    function saveTeacherTest() {
+      if (!currentTeacher) return;
+      const title = document.getElementById("new-test-title").value.trim();
+      const subject = document.getElementById("new-test-subject").value;
+      const timePerQuestion = parseInt(document.getElementById("new-test-time").value, 10) || 0;
+
+      if (!title) {
+        alert("Lütfen test için bir başlık yazın.");
+        return;
+      }
+      if (!draftQuestions.length) {
+        alert("Testi kaydetmek için en az 1 soru eklemelisiniz.");
+        return;
+      }
+
+      const allTests = getStoredTests();
+      const code = generateSixDigitCode(allTests);
+      const testObj = {
+        code,
+        title,
+        subject,
+        timePerQuestion,
+        author: currentTeacher.fullName,
+        ownerUser: currentTeacher.user,
+        createdAt: new Date().toLocaleDateString("tr-TR"),
+        questions: [...draftQuestions]
+      };
+
+      saveTestToStore(testObj);
+      draftQuestions = [];
+      document.getElementById("new-test-title").value = "";
+      renderDraftQuestions();
+      renderTeacherTestsList();
+      alert("Test kaydedildi! Akıllı Tahta Test Kodunuz: " + code);
+    }
+
+    function renderTeacherTestsList() {
+      const box = document.getElementById("teacher-tests-list");
+      const allTests = getStoredTests();
+      const mine = Object.values(allTests).filter(t => t.ownerUser === currentTeacher.user || t.code === "100200");
+
+      if (!mine.length) {
+        box.innerHTML = '<p style="color:var(--muted);">Henüz kayıtlı testiniz yok.</p>';
+        return;
+      }
+
+      box.innerHTML = mine.map(t => `
+        <div class="test-list-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="color:#fff; font-size:1rem;">${escapeHtml(t.title)}</strong>
+            <span class="code-badge">KOD: ${t.code}</span>
+          </div>
+          <div style="color:var(--muted); font-size:0.84rem;">
+            ${escapeHtml(t.subject)} • ${t.questions.length} Soru • ${t.timePerQuestion > 0 ? t.timePerQuestion + " sn/soru" : "Süresiz"}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="green" style="padding:7px 12px; font-size:0.84rem;" onclick="startSmartboardTest('${t.code}')">🖥️ Tahtada Tam Ekran Aç</button>
+            <button class="gold" style="padding:7px 12px; font-size:0.84rem;" onclick="downloadGemTest('${t.code}')">📥 .gemtest İndir</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function downloadGemTest(code) {
+      const t = getStoredTests()[code];
+      if (!t) return;
+      const blob = new Blob([JSON.stringify(t, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `GemTest_${t.code}_${t.subject.replace(/\s+/g, "_")}.gemtest`;
+      a.click();
+    }
+
+    function importGemTestFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.code || !Array.isArray(parsed.questions) || !parsed.questions.length) {
+            alert("Geçersiz test dosyası!");
+            return;
+          }
+          saveTestToStore(parsed);
+          startSmartboardTest(parsed.code);
+        } catch {
+          alert("Test dosyası okunamadı.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function launchTestByCode() {
+      const code = document.getElementById("board-code-input").value.trim().toUpperCase();
+      const msg = document.getElementById("board-code-msg");
+      if (code.length < 6) {
+        msg.textContent = "Lütfen 6 haneli test kodunu girin!";
+        return;
+      }
+      let tests = getStoredTests();
+      if (!tests[code] && PLATFORM_CONFIG.apiBaseUrl) {
+        try {
+          const res = await fetch(PLATFORM_CONFIG.apiBaseUrl + "/api/tests/" + code);
+          if (res.ok) {
+            const remoteTest = await res.json();
+            saveTestToStore(remoteTest);
+            tests = getStoredTests();
+          }
+        } catch {}
+      }
+      if (!tests[code]) {
+        msg.textContent = "Bu koda ait test bulunamadı. Farklı bilgisayarda hazırladıysanız sağdan .gemtest dosyasını yükleyin.";
+        return;
+      }
+      startSmartboardTest(code);
+    }
+
+    // =========================================================================
+    // AKILLI TAHTA UYGULAMA MOTORU (TAM EKRAN & ÇİZİM KALEMİ)
+    // =========================================================================
+    function startSmartboardTest(code) {
+      const t = getStoredTests()[code];
+      if (!t) return;
+      activeTest = t;
+      currentQIdx = 0;
+      userAnswers = new Array(t.questions.length).fill(null);
+      boardFontScale = 1.0;
+
+      const appEl = document.getElementById("smartboard-app");
+      appEl.classList.add("open");
+      if (appEl.requestFullscreen) {
+        appEl.requestFullscreen().catch(() => {});
+      }
+
+      document.getElementById("sb-subject-pill").textContent = t.subject + " • Kod: " + t.code;
+      document.getElementById("sb-title-lbl").textContent = t.title;
+      setupBoardCanvas();
+      renderBoardQuestion();
+    }
+
+    function exitSmartboardApp() {
+      clearInterval(boardTimerInterval);
+      penEnabled = false;
+      document.getElementById("sb-draw-canvas").classList.remove("drawing");
+      document.getElementById("sb-pen-btn").textContent = "✏️ Tahta Kalemi: Kapalı";
+      document.getElementById("smartboard-app").classList.remove("open");
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function changeBoardFont(delta) {
+      boardFontScale = Math.max(0.8, Math.min(1.5, boardFontScale + delta));
+      document.getElementById("sb-question-text").style.fontSize = (1.65 * boardFontScale) + "rem";
+      document.querySelectorAll(".sb-opt-btn").forEach(btn => {
+        btn.style.fontSize = (1.35 * boardFontScale) + "rem";
+      });
+    }
+
+    function renderBoardQuestion() {
+      clearBoardCanvas();
+      clearInterval(boardTimerInterval);
+
+      const q = activeTest.questions[currentQIdx];
+      const total = activeTest.questions.length;
+      document.getElementById("sb-progress-pill").textContent = `Soru ${currentQIdx + 1} / ${total}`;
+
+      const qBox = document.getElementById("sb-question-text");
+      qBox.textContent = q.text;
+      qBox.style.fontSize = (1.65 * boardFontScale) + "rem";
+
+      const grid = document.getElementById("sb-options-grid");
+      const letters = ["A", "B", "C", "D"];
+      const chosen = userAnswers[currentQIdx];
+
+      grid.innerHTML = q.options.map((opt, idx) => {
+        let cls = "sb-opt-btn";
+        if (chosen !== null) {
+          if (idx === q.correct) cls += " correct";
+          else if (idx === chosen) cls += " wrong";
+        }
+        return `
+          <button class="${cls}" style="font-size:${1.35 * boardFontScale}rem" onclick="selectBoardOption(${idx})">
+            <span class="sb-opt-letter">${letters[idx]}</span>
+            <span>${escapeHtml(opt)}</span>
+          </button>
+        `;
+      }).join("");
+
+      const expBox = document.getElementById("sb-explain-box");
+      if (chosen !== null && q.explain) {
+        expBox.style.display = "block";
+        expBox.textContent = "💡 Çözüm / Açıklama: " + q.explain;
+      } else {
+        expBox.style.display = "none";
+      }
+
+      const nextBtn = document.getElementById("sb-next-btn");
+      nextBtn.textContent = (currentQIdx === total - 1) ? "Testi Bitir 🏁" : "Sonraki Soru ▶";
+
+      const timerPill = document.getElementById("sb-timer-pill");
+      if (activeTest.timePerQuestion > 0 && chosen === null) {
+        boardRemainingSec = activeTest.timePerQuestion;
+        timerPill.textContent = "⏱️ " + boardRemainingSec + " sn";
+        boardTimerInterval = setInterval(() => {
+          boardRemainingSec--;
+          timerPill.textContent = "⏱️ " + Math.max(0, boardRemainingSec) + " sn";
+          if (boardRemainingSec <= 0) {
+            clearInterval(boardTimerInterval);
+            revealBoardAnswer();
+          }
+        }, 1000);
+      } else {
+        timerPill.textContent = activeTest.timePerQuestion > 0 ? "⏱️ Tamamlandı" : "Süresiz";
+      }
+    }
+
+    function selectBoardOption(optIdx) {
+      if (userAnswers[currentQIdx] !== null) return;
+      userAnswers[currentQIdx] = optIdx;
+      renderBoardQuestion();
+    }
+
+    function revealBoardAnswer() {
+      if (userAnswers[currentQIdx] === null) {
+        userAnswers[currentQIdx] = activeTest.questions[currentQIdx].correct;
+      }
+      renderBoardQuestion();
+    }
+
+    function prevBoardQuestion() {
+      if (currentQIdx > 0) {
+        currentQIdx--;
+        renderBoardQuestion();
+      }
+    }
+
+    function nextBoardQuestion() {
+      if (currentQIdx < activeTest.questions.length - 1) {
+        currentQIdx++;
+        renderBoardQuestion();
+      } else {
+        finishSmartboardTest();
+      }
+    }
+
+    function finishSmartboardTest() {
+      clearInterval(boardTimerInterval);
+      clearBoardCanvas();
+      let correctCount = 0;
+      let wrongCount = 0;
+      let emptyCount = 0;
+
+      activeTest.questions.forEach((q, i) => {
+        if (userAnswers[i] === null) emptyCount++;
+        else if (userAnswers[i] === q.correct) correctCount++;
+        else wrongCount++;
+      });
+
+      const pct = Math.round((correctCount / activeTest.questions.length) * 100);
+      document.getElementById("sb-question-text").innerHTML = `
+        <div style="text-align:center; padding:12px;">
+          <div style="font-size:2.1rem; color:var(--gold); margin-bottom:10px;">🏆 Sınıf Test Sonuç Karnesi</div>
+          <div style="font-size:1.3rem; color:var(--muted); margin-bottom:18px;">${escapeHtml(activeTest.title)}</div>
+          <div style="display:flex; justify-content:center; gap:20px; flex-wrap:wrap; font-size:1.45rem;">
+            <span style="color:var(--green);">✅ Doğru: ${correctCount}</span>
+            <span style="color:var(--red);">❌ Yanlış: ${wrongCount}</span>
+            <span style="color:var(--gold);">⚪ Boş: ${emptyCount}</span>
+            <span style="color:var(--cyan);">🎯 Başarı: %${pct}</span>
+          </div>
+        </div>
+      `;
+      document.getElementById("sb-options-grid").innerHTML = `
+        <button class="green" style="justify-content:center; font-size:1.25rem; padding:20px;" onclick="startSmartboardTest('${activeTest.code}')">🔄 Testi Baştan Çöz</button>
+        <button class="red" style="justify-content:center; font-size:1.25rem; padding:20px;" onclick="exitSmartboardApp()">✕ Uygulamayı Kapat</button>
+      `;
+      document.getElementById("sb-explain-box").style.display = "none";
+    }
+
+    function setupBoardCanvas() {
+      const canvas = document.getElementById("sb-draw-canvas");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight - 136;
+      const ctx = canvas.getContext("2d");
+      ctx.strokeStyle = "#ffd54f";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+
+      canvas.onpointerdown = (e) => {
+        if (!penEnabled) return;
+        isDrawing = true;
+        ctx.beginPath();
+        ctx.moveTo(e.offsetX, e.offsetY);
+      };
+      canvas.onpointermove = (e) => {
+        if (!penEnabled || !isDrawing) return;
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.stroke();
+      };
+      canvas.onpointerup = () => { isDrawing = false; };
+      canvas.onpointercancel = () => { isDrawing = false; };
+    }
+
+    function toggleBoardPen() {
+      penEnabled = !penEnabled;
+      const canvas = document.getElementById("sb-draw-canvas");
+      const btn = document.getElementById("sb-pen-btn");
+      if (penEnabled) {
+        canvas.classList.add("drawing");
+        btn.textContent = "✏️ Tahta Kalemi: AÇIK";
+        btn.classList.remove("gold");
+        btn.classList.add("green");
+      } else {
+        canvas.classList.remove("drawing");
+        btn.textContent = "✏️ Tahta Kalemi: Kapalı";
+        btn.classList.remove("green");
+        btn.classList.add("gold");
+      }
+    }
+
+    function clearBoardCanvas() {
+      const canvas = document.getElementById("sb-draw-canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
   </script>
 </body>
