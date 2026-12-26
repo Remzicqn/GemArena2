@@ -6,6 +6,8 @@ const SAVE_PATH = "user://arena_party_save.cfg"
 const MASTER_SFX_VOL = 0.42
 const CRYSTAL_MODES = ["ARENA", "ICE", "DARK", "TURBO", "SHOTGUN", "LASERGUN"]
 
+enum BotDifficulty { EASY, NORMAL, HARD }
+
 var peer = ENetMultiplayerPeer.new()
 var udp_broadcaster = PacketPeerUDP.new()
 var udp_listener = PacketPeerUDP.new()
@@ -15,6 +17,7 @@ var session_type = "NET"
 var local_player_count = 2
 var net_dual_player = false
 var max_lobby_players = 24
+var bot_difficulty: int = BotDifficulty.NORMAL
 
 var state = "MENU"
 var selected_mode = "ARENA"
@@ -32,7 +35,7 @@ var lasers = []
 var mines = []
 var snowballs = []
 var foods = []
-var ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0}
+var ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0, "stuck_timer": 0.0}
 var flag_pos = Vector2(640, 360)
 var flag_carrier = -1
 
@@ -170,6 +173,7 @@ var lobby_coins_lbl: Label
 var lobby_char_lbl: Label
 var lobby_slot_btn: Button
 var lobby_cap_btn: Button
+var lobby_bot_diff_btn: Button
 var top_hud_lbl: Label
 var sub_hud_lbl: Label
 var winner_lbl: Label
@@ -191,6 +195,52 @@ func _ready():
 	if err == OK:
 		listener_bound = true
 
+func get_bot_difficulty_name() -> String:
+	match bot_difficulty:
+		BotDifficulty.EASY:
+			return "KOLAY"
+		BotDifficulty.HARD:
+			return "ZOR"
+		_:
+			return "NORMAL"
+
+func get_bot_speed_multiplier() -> float:
+	var base: float = 1.0
+	match bot_difficulty:
+		BotDifficulty.EASY:
+			base = 0.70
+		BotDifficulty.HARD:
+			base = 1.12
+		_:
+			base = 0.90
+	if state == "GLUTTON":
+		match bot_difficulty:
+			BotDifficulty.EASY:
+				return base * 0.62
+			BotDifficulty.HARD:
+				return base * 0.88
+			_:
+				return base * 0.75
+	return base
+
+func get_glutton_growth_multiplier(is_bot: bool) -> float:
+	if not is_bot:
+		return 1.0
+	match bot_difficulty:
+		BotDifficulty.EASY:
+			return 0.55
+		BotDifficulty.HARD:
+			return 0.85
+		_:
+			return 0.70
+
+func _on_cycle_bot_difficulty():
+	if not is_host:
+		return
+	play_sfx("BEEP")
+	bot_difficulty = (bot_difficulty + 1) % 3
+	update_lobby_ui()
+
 func build_map_layout(m: String, map_variant: int):
 	walls.clear()
 	boost_pads.clear()
@@ -209,7 +259,6 @@ func build_map_layout(m: String, map_variant: int):
 		return
 
 	if m == "KING":
-		# Kral Tepesi: Ortadaki 4 sütun açık, sadece dış kenar siperleri var
 		if map_variant == 0:
 			walls = [
 				Rect2(240, 150, 48, 120),
@@ -509,7 +558,6 @@ func play_chicken_finale():
 	if custom_win_player != null and custom_win_player.stream != null:
 		custom_win_player.play()
 		return
-	# Tavukları Pişirmişem (yöresel oyun havası ritmik final melodisi)
 	var notes = [
 		440.0, 440.0, 493.88, 523.25, 493.88, 440.0, 392.0, 440.0,
 		523.25, 523.25, 587.33, 659.25, 587.33, 523.25, 493.88, 440.0,
@@ -616,7 +664,7 @@ func setup_ui():
 
 	make_card(menu_box, Vector2(35, 18), Vector2(1210, 74), Color(0.06, 0.1, 0.16, 0.9), Color(0.0, 0.85, 0.85, 0.6))
 	add_lbl(menu_box, "GEMARENA 2.0", Vector2(60, 28), 36, Color.CYAN)
-	add_lbl(menu_box, "20 Oyun Modu • 40 Rastgele Harita • 32 Kişilik Sınıf Lobisi • Mağaza", Vector2(385, 42), 16, Color.LIGHT_SKY_BLUE)
+	add_lbl(menu_box, "20 Oyun Modu • 40 Harita • Bot Zorluğu & Minimap (v2.0.2)", Vector2(375, 42), 16, Color.LIGHT_SKY_BLUE)
 	menu_coins_lbl = add_lbl(menu_box, "ALTIN: 150 G", Vector2(1040, 36), 24, Color.GOLD)
 
 	make_card(menu_box, Vector2(35, 108), Vector2(350, 560), Color(0.06, 0.1, 0.16, 0.9), Color(1.0, 0.8, 0.2, 0.6))
@@ -656,16 +704,16 @@ func setup_ui():
 	add_lbl(menu_box, "Tek cihazdaki 4 oyuncuya da skin al!", Vector2(74, 598), 15, Color.LIGHT_GRAY)
 
 	make_card(menu_box, Vector2(405, 108), Vector2(410, 480), Color(0.06, 0.1, 0.16, 0.88), Color(0.2, 0.9, 0.5, 0.55))
-	add_lbl(menu_box, "HIZLI OYUN (İNTERNETSİZ)", Vector2(430, 126), 22, Color.LIME_GREEN)
-	add_lbl(menu_box, "Tek başına botlarla kapış veya aynı ekranda 2-4 kişi oyna.", Vector2(430, 160), 15, Color.LIGHT_GRAY)
+	add_lbl(menu_box, "HIZLI BAŞLA (İNTERNETSİZ)", Vector2(430, 126), 22, Color.LIME_GREEN)
+	add_lbl(menu_box, "Tek tuşla hemen oyuna gir veya 2-4 kişi oyna.", Vector2(430, 160), 15, Color.LIGHT_GRAY)
 
-	var solo_btn = make_btn(menu_box, "TEK OYUNCULU\n(3 Akıllı Bot + Altın Ödülü)", Vector2(430, 200), Vector2(360, 115), 19, Color.LIME_GREEN)
+	var solo_btn = make_btn(menu_box, "⚡ HIZLI BAŞLA\n(Tek Oyuncu • Botlarla Kapış)", Vector2(430, 198), Vector2(360, 112), 19, Color.LIME_GREEN)
 	solo_btn.pressed.connect(_on_solo_pressed)
 
-	var couch_btn = make_btn(menu_box, "AYNI CİHAZDA OYNA\n(Tek Ekranda Çok Kişilik)", Vector2(430, 340), Vector2(360, 115), 19, Color.ORANGE)
+	var couch_btn = make_btn(menu_box, "AYNI CİHAZDA OYNA\n(Tek Ekranda Çok Kişilik)", Vector2(430, 332), Vector2(360, 112), 19, Color.ORANGE)
 	couch_btn.pressed.connect(_on_couch_pressed)
 
-	couch_count_btn = make_btn(menu_box, "OYUNCU SAYISI: 2 KİŞİ", Vector2(430, 475), Vector2(360, 75), 19, Color.WHITE)
+	couch_count_btn = make_btn(menu_box, "OYUNCU SAYISI: 2 KİŞİ", Vector2(430, 466), Vector2(360, 75), 19, Color.WHITE)
 	couch_count_btn.pressed.connect(_on_cycle_couch_count)
 
 	make_card(menu_box, Vector2(835, 108), Vector2(410, 480), Color(0.06, 0.1, 0.16, 0.88), Color(0.2, 0.85, 1.0, 0.55))
@@ -722,7 +770,7 @@ func setup_ui():
 	var local_test_btn = make_btn(menu_box, "AYNI PC 2. PENCERE TEST (127.0.0.1)", Vector2(858, 470), Vector2(364, 46), 14, Color.GRAY)
 	local_test_btn.pressed.connect(func(): connect_to_ip("127.0.0.1"))
 
-	status_lbl = add_lbl(menu_box, "Hazır! Online oda kurabilir veya 6 haneli kodla katılabilirsin.", Vector2(410, 615), 18, Color.AQUAMARINE)
+	status_lbl = add_lbl(menu_box, "Hızlı Başla ile hemen oynayabilir veya lobide mod & bot zorluğu seçebilirsin.", Vector2(410, 615), 17, Color.AQUAMARINE)
 
 	# --- 2. MAĞAZA ---
 	shop_box = Control.new()
@@ -809,34 +857,37 @@ func setup_ui():
 	ready_btn.pressed.connect(_on_toggle_ready)
 
 	make_card(lobby_box, Vector2(350, 102), Vector2(315, 565), Color(0.06, 0.1, 0.16, 0.88), Color(1.0, 0.8, 0.2, 0.55))
-	add_lbl(lobby_box, "KARAKTER & GÜÇ", Vector2(372, 118), 19, Color.GOLD)
-	lobby_char_lbl = add_lbl(lobby_box, "ASKER", Vector2(370, 315), 17, Color.CYAN)
+	add_lbl(lobby_box, "KARAKTER, BOT & GÜÇ", Vector2(372, 118), 18, Color.GOLD)
+	lobby_char_lbl = add_lbl(lobby_box, "ASKER", Vector2(370, 292), 16, Color.CYAN)
 
-	lobby_slot_btn = make_btn(lobby_box, "DÜZENLENEN: O1", Vector2(370, 346), Vector2(275, 36), 14, Color.AQUAMARINE)
+	lobby_bot_diff_btn = make_btn(lobby_box, "BOT ZORLUĞU: NORMAL", Vector2(370, 320), Vector2(275, 34), 13, Color.GOLD)
+	lobby_bot_diff_btn.pressed.connect(_on_cycle_bot_difficulty)
+
+	lobby_slot_btn = make_btn(lobby_box, "DÜZENLENEN: O1", Vector2(370, 358), Vector2(275, 34), 13, Color.AQUAMARINE)
 	lobby_slot_btn.pressed.connect(_on_cycle_lobby_slot)
 
-	var l_skin_btn = make_btn(lobby_box, "SKİN DEĞİŞTİR", Vector2(370, 388), Vector2(134, 44), 14, Color.GOLD)
+	var l_skin_btn = make_btn(lobby_box, "SKİN DEĞİŞTİR", Vector2(370, 396), Vector2(134, 42), 14, Color.GOLD)
 	l_skin_btn.pressed.connect(func():
 		cycle_unlocked_skin(1, lobby_edit_slot)
 		send_customization_for_slot(lobby_edit_slot)
 	)
 
-	var l_col_btn = make_btn(lobby_box, "RENK DEĞİŞTİR", Vector2(511, 388), Vector2(134, 44), 14, Color.CYAN)
+	var l_col_btn = make_btn(lobby_box, "RENK DEĞİŞTİR", Vector2(511, 396), Vector2(134, 42), 14, Color.CYAN)
 	l_col_btn.pressed.connect(func():
 		cycle_unlocked_color(1, lobby_edit_slot)
 		send_customization_for_slot(lobby_edit_slot)
 	)
 
-	var up_hp = make_btn(lobby_box, "+25 CAN (50G)", Vector2(370, 442), Vector2(134, 48), 14, Color.LIME_GREEN)
+	var up_hp = make_btn(lobby_box, "+25 CAN (50G)", Vector2(370, 444), Vector2(134, 46), 14, Color.LIME_GREEN)
 	up_hp.pressed.connect(func(): buy_upgrade("max_hp", 50))
 
-	var up_spd = make_btn(lobby_box, "+HIZ (50G)", Vector2(511, 442), Vector2(134, 48), 14, Color.ORANGE)
+	var up_spd = make_btn(lobby_box, "+HIZ (50G)", Vector2(511, 444), Vector2(134, 46), 14, Color.ORANGE)
 	up_spd.pressed.connect(func(): buy_upgrade("speed", 50))
 
-	var rnd_mode_btn = make_btn(lobby_box, "🎲 RASTGELE MOD SEÇ", Vector2(370, 502), Vector2(275, 62), 18, Color.MAGENTA)
+	var rnd_mode_btn = make_btn(lobby_box, "🎲 RASTGELE MOD SEÇ", Vector2(370, 498), Vector2(275, 58), 18, Color.MAGENTA)
 	rnd_mode_btn.pressed.connect(_on_random_mode_pressed)
 
-	add_lbl(lobby_box, "20 Mod • Her modda 2 harita!", Vector2(378, 585), 15, Color.LIGHT_GRAY)
+	add_lbl(lobby_box, "20 Mod • Kuşbakışı Harita Aktif", Vector2(378, 585), 15, Color.LIGHT_GRAY)
 
 	make_card(lobby_box, Vector2(680, 102), Vector2(565, 565), Color(0.06, 0.1, 0.16, 0.88), Color(0.0, 0.9, 0.7, 0.55))
 	add_lbl(lobby_box, "OYUN MODU SEÇİMİ (20 MOD • 40 HARİTA)", Vector2(698, 114), 17, Color.AQUAMARINE)
@@ -1265,6 +1316,7 @@ func open_lobby():
 	lobby_box.visible = true
 	start_btn.visible = is_host
 	lobby_cap_btn.visible = is_host
+	lobby_bot_diff_btn.visible = is_host
 	update_lobby_ui()
 
 func _on_cycle_lobby_capacity():
@@ -1403,7 +1455,7 @@ func start_match_local(m: String, map_v: int):
 		mines.clear()
 		snowballs.clear()
 		foods.clear()
-		ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0}
+		ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0, "stuck_timer": 0.0}
 		flag_pos = Vector2(640, 360)
 		flag_carrier = -1
 		monster = {"pos": Vector2(640, 360), "home": Vector2(640, 360), "state": "SLEEP", "angle": 0.0, "radius": 0.0, "spin": 0.0}
@@ -1585,13 +1637,14 @@ func _process(delta):
 		var cur_c = local_colors[lobby_edit_slot - 1]
 		lobby_char_lbl.text = "O" + str(lobby_edit_slot) + ": " + skins[cur_s] + " (" + color_names[cur_c] + ")"
 		lobby_slot_btn.text = "DÜZENLENEN: O" + str(lobby_edit_slot) + " (Değiştir)"
+		lobby_bot_diff_btn.text = "BOT ZORLUĞU: " + get_bot_difficulty_name()
 		if is_host:
 			if session_type == "NET":
 				broadcast_timer -= delta
 				if broadcast_timer <= 0:
 					broadcast_timer = 0.4
 					send_lan_beacon()
-				rpc("sync_lobby", players, selected_mode, host_local_ips, max_lobby_players)
+				rpc("sync_lobby", players, selected_mode, host_local_ips, max_lobby_players, bot_difficulty)
 			elif session_type == "WEB_ONLINE":
 				broadcast_timer -= delta
 				if broadcast_timer <= 0:
@@ -1601,7 +1654,8 @@ func _process(delta):
 						"players": var_to_str(players),
 						"mode": selected_mode,
 						"code": WebOnlineBridge.current_room_code,
-						"cap": max_lobby_players
+						"cap": max_lobby_players,
+						"bot_diff": bot_difficulty
 					})
 			update_lobby_ui()
 		queue_redraw()
@@ -1682,6 +1736,7 @@ func _process(delta):
 	queue_redraw()
 
 func update_bots_ai(delta: float):
+	var diff_mult: float = get_bot_speed_multiplier()
 	for pid in players.keys():
 		var bot = players[pid]
 		if not bot["is_bot"] or not bot["alive"] or bot["stun"] > 0: continue
@@ -1691,7 +1746,6 @@ func update_bots_ai(delta: float):
 		var should_shoot = false
 		var dodge_vec = Vector2.ZERO
 
-		# Tek Vuruş (ONESHOT) ve genel mermi kaçınma refleksi
 		if state in ["ONESHOT", "ARENA", "SHOTGUN", "LASERGUN", "SUMO"]:
 			var detect_r = 245.0 if state == "ONESHOT" else 145.0
 			for b in bullets:
@@ -1782,13 +1836,12 @@ func update_bots_ai(delta: float):
 		elif state == "KING":
 			target_pos = king_zone + Vector2(sin(global_time + pid) * 36.0, cos(global_time + pid) * 36.0)
 			for oid in players.keys():
-				if oid != pid and bot["pos"].distance_to(players[oid]["pos"]) < 260.0:
+				if oid != pid and players[oid]["alive"] and bot["pos"].distance_to(players[oid]["pos"]) < 260.0:
 					bot["last_dir"] = (players[oid]["pos"] - bot["pos"]).normalized()
 					should_shoot = true
 
 		elif state == "SOCCER":
 			if ball.get("owner", -1) == pid:
-				# Top ayağındaysa sol kaleye (x=45, y=360) sür ve yaklaşınca şut çek
 				var goal_pt = Vector2(45, 360)
 				target_pos = goal_pt
 				if bot["pos"].distance_to(goal_pt) < 340.0:
@@ -1838,7 +1891,6 @@ func update_bots_ai(delta: float):
 					should_shoot = true
 					bot["last_dir"] = (players[oid]["pos"] - bot["pos"]).normalized()
 
-		# Ayrışma kuvveti (Botların üst üste binmesini engeller)
 		var separation = Vector2.ZERO
 		for oid in players.keys():
 			if oid != pid and players[oid]["alive"]:
@@ -1847,7 +1899,6 @@ func update_bots_ai(delta: float):
 				if dist_p < 68.0 and dist_p > 0.1:
 					separation += diff_p.normalized() * ((68.0 - dist_p) / 68.0) * 1.8
 
-		# Kenar & Köşe itmesi (Botların köşelere sıkışmasını engeller)
 		var edge_push = Vector2.ZERO
 		var bx = bot["pos"].x
 		var by = bot["pos"].y
@@ -1860,9 +1911,9 @@ func update_bots_ai(delta: float):
 
 		var move_v = (target_pos - bot["pos"])
 		var desired_dir = move_v.normalized() if move_v.length() > 12.0 else Vector2.ZERO
-		var final_dir = desired_dir + dodge_vec + separation + edge_push
+		var final_dir = (desired_dir + dodge_vec + separation + edge_push) * diff_mult
 
-		if final_dir.length() > 0.1:
+		if final_dir.length() > 0.08:
 			var dir = final_dir.normalized()
 			if hits_wall(bot["pos"] + dir * 32.0, 20.0):
 				var alt1 = dir.rotated(1.15)
@@ -1873,12 +1924,13 @@ func update_bots_ai(delta: float):
 					dir = alt2
 				else:
 					dir = (Vector2(640, 360) - bot["pos"]).normalized()
-			move_player(pid, dir, delta)
+			move_player(pid, dir.limit_length(1.0), delta)
 		else:
 			move_player(pid, Vector2.ZERO, delta)
 
 		if should_shoot and bot["bot_cd"] <= 0:
-			bot["bot_cd"] = 0.42 if state == "ONESHOT" else randf_range(0.55, 0.95)
+			var cd_base = 0.42 if state == "ONESHOT" else randf_range(0.55, 0.95)
+			bot["bot_cd"] = cd_base / max(0.6, diff_mult)
 			server_action(pid)
 
 func update_visual_fx(delta):
@@ -1919,10 +1971,11 @@ func spawn_fx(pos: Vector2, col: Color, count: int, shake: float, txt: String = 
 		floating_texts.append({"pos": pos + Vector2(-25, -35), "text": txt, "color": col, "life": 0.95})
 
 @rpc("authority", "unreliable")
-func sync_lobby(p_data, m_data, ip_str, cap_val):
+func sync_lobby(p_data, m_data, ip_str, cap_val, b_diff: int = BotDifficulty.NORMAL):
 	players = p_data
 	selected_mode = m_data
 	max_lobby_players = cap_val
+	bot_difficulty = b_diff
 	host_ip_lbl.text = "IP: " + ip_str
 	update_lobby_ui()
 
@@ -1940,6 +1993,7 @@ func update_lobby_ui():
 			style_button(btn, Color(0.25, 0.35, 0.5))
 			btn.add_theme_color_override("font_color", Color.WHITE)
 
+	lobby_bot_diff_btn.text = "BOT ZORLUĞU: " + get_bot_difficulty_name()
 	var cap_txt = "SINIRSIZ" if max_lobby_players == 0 else (str(max_lobby_players) + " KİŞİ")
 	lobby_cap_btn.text = "KAPASİTE (%d/%s)" % [players.size(), cap_txt]
 
@@ -2005,7 +2059,6 @@ func move_player(id: int, dir: Vector2, delta: float):
 		if dir.length() > 0.1:
 			p["last_dir"] = dir.normalized()
 
-	# Karakterler arası yumuşak fiziksel ayrışma (üst üste binmeyi önler)
 	for other_id in players.keys():
 		if other_id != id and players[other_id]["alive"]:
 			var diff_o = p["pos"] - players[other_id]["pos"]
@@ -2027,12 +2080,15 @@ func move_player(id: int, dir: Vector2, delta: float):
 
 	if state == "GLUTTON":
 		var eat_rad = 26.0 * p["fat_scale"]
+		var growth_mult = get_glutton_growth_multiplier(p.get("is_bot", false))
 		for fi in range(foods.size() - 1, -1, -1):
 			var fd = foods[fi]
 			if p["pos"].distance_to(fd["pos"]) < eat_rad:
-				p["score"] = max(0.0, p["score"] + fd["val"])
-				p["fat_scale"] = clamp(p["fat_scale"] + fd["scale"], 0.75, 2.5)
-				var msg = ("+%d KG!" % int(fd["val"])) if fd["val"] > 0 else "ACI BİBER! -15 KG"
+				var gain_val = fd["val"] * (growth_mult if fd["val"] > 0 else 1.0)
+				var gain_scale = fd["scale"] * (growth_mult if fd["scale"] > 0 else 1.0)
+				p["score"] = max(0.0, p["score"] + gain_val)
+				p["fat_scale"] = clamp(p["fat_scale"] + gain_scale, 0.75, 2.35)
+				var msg = ("+%d KG!" % max(1, int(round(gain_val)))) if fd["val"] > 0 else "ACI BİBER! -15 KG"
 				trigger_fx(fd["pos"], fd["col"], 14, 4.0, msg, ("COIN" if fd["val"] > 0 else "HIT"), 55.0)
 				foods.remove_at(fi)
 				spawn_glutton_food()
@@ -2060,12 +2116,12 @@ func move_player(id: int, dir: Vector2, delta: float):
 				explode_rect_hazard(npos, Color.CYAN, "NİTRO PATLADI!", 175.0, 65)
 				break
 
-	# Futbol: Top sürme & top çalma mekaniği
 	if state == "SOCCER" and p.get("pass_cd", 0.0) <= 0.0:
 		var cur_owner = ball.get("owner", -1)
 		if cur_owner == -1 and p["pos"].distance_to(ball["pos"]) < 42.0:
 			ball["owner"] = id
 			ball["vel"] = Vector2.ZERO
+			ball["stuck_timer"] = 0.0
 			trigger_fx(ball["pos"], Color.WHITE, 8, 2.0, "TOP KONTROLDE!", "COIN", 40.0)
 		elif cur_owner != -1 and cur_owner != id and players.has(cur_owner):
 			var owner_p = players[cur_owner]
@@ -2073,9 +2129,9 @@ func move_player(id: int, dir: Vector2, delta: float):
 				owner_p["pass_cd"] = 1.1
 				ball["owner"] = id
 				ball["vel"] = Vector2.ZERO
+				ball["stuck_timer"] = 0.0
 				trigger_fx(ball["pos"], Color.GOLD, 14, 5.0, "TOP ÇALINDI!", "HIT", 60.0)
 
-	# Turbo Pad: Ok yönünde adım adım güvenli fırlatma
 	if p.get("pad_cd", 0.0) <= 0.0:
 		for bp in boost_pads:
 			if p["pos"].distance_to(bp["pos"]) < 36.0:
@@ -2092,7 +2148,6 @@ func move_player(id: int, dir: Vector2, delta: float):
 				trigger_fx(p["pos"], Color.CYAN, 12, 4.0, "TURBO!", "COIN", 60.0)
 				break
 
-	# Bomba Aktarma & Sıcak Patates: Pas bekleme süreli (pass_cd) geçiş
 	if state in ["BOMB", "POTATO"] and p["bomb"] and p.get("pass_cd", 0.0) <= 0.0:
 		for other_id in players.keys():
 			if other_id != id and players[other_id]["alive"] and players[other_id].get("pass_cd", 0.0) <= 0.0:
@@ -2173,13 +2228,13 @@ func server_action(id: int):
 	var p = players[id]
 	if p["stun"] > 0: return
 
-	# Futbol: Silah kapalı — top ayağındaysa ŞUT, topsuzsa KAYARAK MÜDAHALE / ÇALMA
 	if state == "SOCCER":
 		if ball.get("owner", -1) == id:
 			ball["owner"] = -1
 			p["pass_cd"] = 0.45
 			ball["pos"] = p["pos"] + p["last_dir"] * 34.0
 			ball["vel"] = p["last_dir"] * 780.0
+			ball["stuck_timer"] = 0.0
 			trigger_fx(ball["pos"], Color.WHITE, 14, 5.0, "ŞUT!", "HIT", 60.0)
 		else:
 			server_dash(id)
@@ -2189,6 +2244,7 @@ func server_action(id: int):
 					players[cur_owner]["pass_cd"] = 1.2
 				ball["owner"] = id
 				ball["vel"] = Vector2.ZERO
+				ball["stuck_timer"] = 0.0
 				trigger_fx(ball["pos"], Color.GOLD, 14, 5.0, "TOP ÇALINDI!", "COIN", 60.0)
 		return
 
@@ -2348,7 +2404,6 @@ func update_server_logic(delta: float):
 			for pid in players.keys():
 				var pl = players[pid]
 				if pid != sb["owner"] and pl["alive"] and pl["pos"].distance_to(sb["pos"]) < (18.0 + sb["radius"]):
-					# Kartopu boyutuna göre orantılı itme gücü (küçük hafif, dev çok uzağa fırlatır)
 					var size_ratio = clamp((sb["radius"] - 10.0) / 28.0, 0.0, 1.0)
 					var push_force = lerp(85.0, 720.0, size_ratio * size_ratio)
 					var steps = int(max(1.0, push_force / 15.0))
@@ -2514,7 +2569,6 @@ func update_server_logic(delta: float):
 			if pid != b["owner"] and pl["alive"] and pl["pos"].distance_to(b["pos"]) < 26.0:
 				var kb_dist = 310.0 if state == "SUMO" else 95.0
 				if state == "SUMO":
-					# Sumo'da mermi oyuncuyu arena dışına kadar fırlatabilir
 					var steps_s = 16
 					var step_s = b["dir"] * (kb_dist / float(steps_s))
 					for _ss in range(steps_s):
@@ -2548,6 +2602,7 @@ func update_server_logic(delta: float):
 						trigger_fx(pl["pos"], Color.ORANGE, 12, 6.0, "-" + str(b["dmg"]), "HIT")
 						pl["hp"] -= b["dmg"]
 						if pl["hp"] <= 0:
+							pl["alive"] = false
 							trigger_fx(pl["pos"], Color.RED, 30, 15.0, "ELENDİ!", "BOOM", 90.0)
 							pl["hp"] = pl["max_hp"]
 							pl["pos"] = find_free_spot(22.0)
@@ -2717,40 +2772,65 @@ func update_server_logic(delta: float):
 			var op = players[b_own]
 			ball["pos"] = op["pos"] + op["last_dir"] * 30.0
 			ball["vel"] = Vector2.ZERO
+			ball["stuck_timer"] = 0.0
 		else:
 			ball["owner"] = -1
+			if ball["vel"].length() > 860.0:
+				ball["vel"] = ball["vel"].normalized() * 860.0
 			ball["pos"] += ball["vel"] * delta
 			ball["vel"] *= 0.965
 			if hits_wall(ball["pos"], 18.0):
-				ball["vel"] = -ball["vel"] * 0.75
-				ball["pos"] += ball["vel"].normalized() * 14.0
+				var to_center_w = (Vector2(640, 360) - ball["pos"]).normalized()
+				ball["vel"] = -ball["vel"] * 0.72 + to_center_w * 110.0
+				ball["pos"] += to_center_w * 16.0
+
+			var near_x_edge = ball["pos"].x < 95.0 or ball["pos"].x > 1185.0
+			var near_y_edge = ball["pos"].y < 95.0 or ball["pos"].y > 625.0
+			if near_x_edge and near_y_edge:
+				ball["stuck_timer"] = ball.get("stuck_timer", 0.0) + delta
+				if ball["stuck_timer"] >= 0.45:
+					var rescue_dir = (Vector2(640, 360) - ball["pos"]).normalized()
+					ball["pos"] += rescue_dir * 42.0
+					ball["vel"] = rescue_dir * 320.0
+					ball["stuck_timer"] = 0.0
+			else:
+				ball["stuck_timer"] = 0.0
 
 		if ball["pos"].y < 45.0:
 			ball["pos"].y = 45.0
-			ball["vel"].y = abs(ball["vel"].y)
+			ball["vel"].y = abs(ball["vel"].y) * 0.85
+			if ball["pos"].x < 95.0 or ball["pos"].x > 1185.0:
+				ball["vel"].x += (140.0 if ball["pos"].x < 95.0 else -140.0)
 		elif ball["pos"].y > 675.0:
 			ball["pos"].y = 675.0
-			ball["vel"].y = -abs(ball["vel"].y)
+			ball["vel"].y = -abs(ball["vel"].y) * 0.85
+			if ball["pos"].x < 95.0 or ball["pos"].x > 1185.0:
+				ball["vel"].x += (140.0 if ball["pos"].x < 95.0 else -140.0)
+
 		if ball["pos"].y > 250.0 and ball["pos"].y < 470.0:
 			if ball["pos"].x < 45.0:
 				for pid in players.keys():
 					if players[pid]["pos"].x >= 640.0 or players[pid]["is_bot"]:
 						players[pid]["score"] += 1
 				trigger_fx(ball["pos"], Color.ORANGE, 40, 18.0, "GOOOOL!", "COIN", 140.0)
-				ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0}
+				ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0, "stuck_timer": 0.0}
 			elif ball["pos"].x > 1235.0:
 				for pid in players.keys():
 					if players[pid]["pos"].x < 640.0 and not players[pid]["is_bot"]:
 						players[pid]["score"] += 1
 				trigger_fx(ball["pos"], Color.CYAN, 40, 18.0, "GOOOOL!", "COIN", 140.0)
-				ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0}
+				ball = {"pos": Vector2(640, 360), "vel": Vector2.ZERO, "owner": -1, "cd": 0.0, "stuck_timer": 0.0}
 		else:
 			if ball["pos"].x < 45.0:
 				ball["pos"].x = 45.0
-				ball["vel"].x = abs(ball["vel"].x)
+				ball["vel"].x = abs(ball["vel"].x) * 0.85
+				if ball["pos"].y < 95.0 or ball["pos"].y > 625.0:
+					ball["vel"].y += (140.0 if ball["pos"].y < 95.0 else -140.0)
 			elif ball["pos"].x > 1235.0:
 				ball["pos"].x = 1235.0
-				ball["vel"].x = -abs(ball["vel"].x)
+				ball["vel"].x = -abs(ball["vel"].x) * 0.85
+				if ball["pos"].y < 95.0 or ball["pos"].y > 625.0:
+					ball["vel"].y += (140.0 if ball["pos"].y < 95.0 else -140.0)
 		if round_timer <= 0: declare_high_score_winner()
 
 	elif state == "FLAG":
@@ -2949,7 +3029,7 @@ func draw_character_sprite(pl: Dictionary, pid: int, brightness_mul: float = 1.0
 	col.a = pl["color"].a
 	var ang = d.angle()
 
-	var char_scale := 1.0
+	var char_scale: float = 1.0
 	if state == "ESCAPE" and pl.get("is_hunter", false):
 		char_scale = 1.65
 		col = Color.MAGENTA * brightness_mul
@@ -3036,6 +3116,41 @@ func draw_joysticks():
 			draw_line(c, k, Color(col.r, col.g, col.b, 0.5), 4.0)
 		draw_circle(k, r * 0.42, Color(col.r, col.g, col.b, 0.85 if active else 0.55))
 		draw_arc(k, r * 0.42, 0, TAU, 24, Color.WHITE, 2.0)
+
+func draw_minimap():
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var mm_size := Vector2(168, 96)
+	var mm_pos := Vector2(1280.0 - mm_size.x - 16.0, 56.0)
+	var box := Rect2(mm_pos, mm_size)
+
+	draw_rect(box, Color(0.03, 0.06, 0.12, 0.78), true)
+	draw_rect(box, Color(0.0, 0.9, 1.0, 0.8), false, 2.0)
+
+	var to_mm := func(world_pt: Vector2) -> Vector2:
+		var nx := clampf((world_pt.x - 20.0) / 1240.0, 0.0, 1.0)
+		var ny := clampf((world_pt.y - 20.0) / 680.0, 0.0, 1.0)
+		return Vector2(box.position.x + nx * box.size.x, box.position.y + ny * box.size.y)
+
+	for w in walls:
+		var w_top_left: Vector2 = to_mm.call(w.position)
+		var w_end: Vector2 = to_mm.call(w.end)
+		draw_rect(Rect2(w_top_left, (w_end - w_top_left).max(Vector2(2, 2))), Color(0.55, 0.7, 0.85, 0.65), true)
+
+	if state == "SOCCER":
+		var b_pt: Vector2 = to_mm.call(ball["pos"])
+		draw_circle(b_pt, 3.5, Color.GOLD)
+
+	if state == "FLAG":
+		var f_pt: Vector2 = to_mm.call(flag_pos)
+		draw_circle(f_pt, 3.5, Color.GOLD)
+
+	for pid in players.keys():
+		var pl = players[pid]
+		if pl["alive"]:
+			var dot_col = Color.LIME_GREEN if pid == my_id else (Color.MAGENTA if pl.get("is_hunter", false) else Color.ORANGE_RED)
+			var dot_r = 4.2 if pid == my_id else 3.0
+			var p_pt: Vector2 = to_mm.call(pl["pos"])
+			draw_circle(p_pt, dot_r, dot_col)
 
 func _draw():
 	if state == "MENU":
@@ -3210,7 +3325,6 @@ func _draw():
 			var bob = sin(global_time * 5.0 + c.x) * 3.0
 			var cp = c + Vector2(0, bob)
 			if state == "TURBO":
-				# Tavukları Pişirmişem modunda kızarmış tavuk budu çizimi
 				draw_line(cp + Vector2(-10, 8), cp + Vector2(2, -2), Color.ANTIQUE_WHITE, 5.0)
 				draw_circle(cp + Vector2(-11, 9), 4.0, Color.ANTIQUE_WHITE)
 				draw_circle(cp + Vector2(5, -5), 11.0, Color(0.82, 0.42, 0.12))
@@ -3265,10 +3379,8 @@ func _draw():
 
 	if state == "DARK" and players.has(my_id):
 		var my_p = players[my_id]["pos"]
-		# Dar fener ışığı (295 yarıçaplı karanlık halka -> 155 px iç görüş alanı)
 		draw_arc(my_p, 355.0, 0, TAU, 64, Color(0.01, 0.02, 0.04, 0.96), 400.0)
 		draw_arc(my_p, 155.0, 0, TAU, 48, Color(0.3, 0.85, 1.0, 0.25), 3.0)
-		# Karanlıkta oyuncuların %65 parlaklıkla seçilebilmesi
 		for pid in players.keys():
 			var pl = players[pid]
 			if pl["alive"]:
@@ -3283,6 +3395,7 @@ func _draw():
 	for ft in floating_texts:
 		draw_string(ThemeDB.fallback_font, ft["pos"], ft["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ft["color"])
 
+	draw_minimap()
 	draw_joysticks()
 
 # ==============================================================================
@@ -3362,7 +3475,7 @@ func _broadcast_web_game_state(delta: float) -> void:
 	if _web_sync_cd > 0.0:
 		return
 	_web_sync_cd = 0.05
-	var pack := {
+	var pack: Dictionary = {
 		"st": state, "map_v": active_map_idx,
 		"p_d": players, "c_d": crystals, "b_d": bullets, "pw_d": powerups,
 		"cr_d": crates, "br_d": barrels, "tn_d": tnts, "nt_d": nitros,
@@ -3377,11 +3490,14 @@ func _broadcast_web_game_state(delta: float) -> void:
 func on_web_state_update(payload: Dictionary) -> void:
 	if is_host:
 		return
-	var kind = str(payload.get("kind", ""))
+	var kind: String = str(payload.get("kind", ""))
 	if kind == "LOBBY":
-		players = str_to_var(str(payload.get("players", "{}")))
+		var parsed_players: Variant = str_to_var(str(payload.get("players", "{}")))
+		if typeof(parsed_players) == TYPE_DICTIONARY:
+			players = parsed_players
 		selected_mode = str(payload.get("mode", "ARENA"))
 		max_lobby_players = int(payload.get("cap", 24))
+		bot_difficulty = int(payload.get("bot_diff", BotDifficulty.NORMAL))
 		host_ip_lbl.text = "ONLINE ODA: " + str(payload.get("code", ""))
 		update_lobby_ui()
 	elif kind == "START_MATCH":
@@ -3389,11 +3505,13 @@ func on_web_state_update(payload: Dictionary) -> void:
 	elif kind == "BACK_LOBBY":
 		back_lobby_local()
 	elif kind == "GAME_STATE":
-		var d = str_to_var(str(payload.get("blob", "{}")))
-		if typeof(d) == TYPE_DICTIONARY and not d.is_empty():
-			sync_game(
-				d["st"], d["map_v"], d["p_d"], d["c_d"], d["b_d"], d["pw_d"],
-				d["cr_d"], d["br_d"], d["tn_d"], d["nt_d"], d["en_d"], d["lz_d"],
-				d["mn_d"], d["sb_d"], d["fd_d"], d["mon_d"], d["mon_b"], d["bl_d"],
-				d["fl_p"], d["fl_c"], d["kz"], d["kc"], d["rt"], d["bt"], d["wv"], d["w_txt"]
-			)
+		var decoded_state: Variant = str_to_var(str(payload.get("blob", "{}")))
+		if typeof(decoded_state) == TYPE_DICTIONARY:
+			var d: Dictionary = decoded_state
+			if not d.is_empty():
+				sync_game(
+					d["st"], d["map_v"], d["p_d"], d["c_d"], d["b_d"], d["pw_d"],
+					d["cr_d"], d["br_d"], d["tn_d"], d["nt_d"], d["en_d"], d["lz_d"],
+					d["mn_d"], d["sb_d"], d["fd_d"], d["mon_d"], d["mon_b"], d["bl_d"],
+					d["fl_p"], d["fl_c"], d["kz"], d["kc"], d["rt"], d["bt"], d["wv"], d["w_txt"]
+				)

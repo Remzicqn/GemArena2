@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="GemArena"
+config/name="GemArena2"
 run/main_scene="uid://dse8ktu6cvvk0"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
